@@ -1,4 +1,11 @@
-// Leave this as null to keep everything on one device.
-// To sync your phone and laptop, replace null with the config object from
-// Firebase console > Project settings > Your apps. README.md has the steps.
-window.FIREBASE_CONFIG = null;
+// Firebase web config for syncing devices. These values are not secret:
+// firestore.rules and the sign-in are what keep the data private.
+// Set this to null to keep everything on one device.
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDCJzDLJ98iV-QzT8q-mI_bQLB08IoME-A",
+  authDomain: "planner-17362.firebaseapp.com",
+  projectId: "planner-17362",
+  storageBucket: "planner-17362.firebasestorage.app",
+  messagingSenderId: "450964893559",
+  appId: "1:450964893559:web:358f81f22fc2279320fb72"
+};
