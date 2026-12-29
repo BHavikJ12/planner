@@ -68,16 +68,16 @@ footer{max-width:1160px;margin:auto;padding:0 max(16px,3vw) 24px;display:flex;ga
 {
 const $=i=>document.getElementById(i),view=$('view'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const KIND={class:'Classes',study:'Study',own:'My agile car',guide:'Guiding projects',theme:'Theme and forum',business:'Business research',review:'Weekly review',buffer:'Buffer',break:'Meal or break'};
+const KIND={class:'Classes',study:'Study',own:'My agile car',guide:'Guiding projects',theme:'Theme and forum',business:'Personal research',review:'Weekly review',buffer:'Buffer',break:'Meal or break'};
 const ST={todo:'To do',doing:'Doing',blocked:'Blocked',done:'Done'};
 const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const today=()=>iso(new Date()),add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)},dow=s=>(pd(s).getDay()+6)%7,monday=s=>add(s,-dow(s));
-const hm=m=>p2(Math.floor(m/60))+':'+p2(m%60),mh=t=>{const[a,b]=String(t).split(':').map(Number);return a*60+b},nowM=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const hm=m=>p2(Math.floor(m/60)%24)+':'+p2(m%60),mh=t=>{const[a,b]=String(t).split(':').map(Number);return a*60+b},nowM=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 const nice=s=>{if(!s)return'';const d=pd(s);return DN[dow(s)]+' '+d.getDate()+' '+MN[d.getMonth()]},hrs=m=>(Math.round(m/60*100)/100)+' h',uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const S={date:null,wk:null,pid:'',tid:'',showDone:false,sheet:null};
 const D={settings:{},projects:{},tasks:{},goals:{},days:{},weeks:{},checkins:{},tables:{}},seen=new Set();let db=null,err='',stale=false,dirty=false;
 const curDate=()=>S.date||today(),tab=()=>{const h=location.hash.slice(1);return['today','week','projects','goals'].includes(h)?h:'today'};
-const vals=o=>Object.entries(o).map(([id,v])=>({id,...v})),projs=()=>vals(D.projects).sort((a,b)=>(a.order||99)-(b.order||99)),areas=()=>{const m=new Map();projs().forEach(p=>{const a=p.area||'';m.set(a,[...(m.get(a)||[]),p])});return[...m].sort((x,y)=>!x[0]-!y[0])},pname=id=>D.projects[id]?.name||({business:'Business research',study:'Studies',all:'All projects'})[id]||'';
+const vals=o=>Object.entries(o).map(([id,v])=>({id,...v})),projs=()=>vals(D.projects).sort((a,b)=>(a.order||99)-(b.order||99)),areas=()=>{const m=new Map();projs().forEach(p=>{const a=p.area||'';m.set(a,[...(m.get(a)||[]),p])});return[...m].sort((x,y)=>!x[0]-!y[0])},pname=id=>D.projects[id]?.name||({business:'Personal research',study:'Studies',all:'All projects'})[id]||'';
 const tasks=f=>vals(D.tasks).filter(f).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')||a.title.localeCompare(b.title)),open=t=>t.status!=='done';
 
 /* blocks for a date: weekly pattern + course choice + that day's changes */
@@ -108,7 +108,7 @@ const clean=o=>{const{id,...r}=o;return r};
 
 /* views */
 const taskRow=(t,who)=>{const late=open(t)&&t.due&&t.due<today();return`<div class="task ${t.status==='done'?'done':''}"><button class="link" data-a="task" data-id="${esc(t.id)}">${esc(t.title)}<br><span class="sm ${late?'hot':'dim'}">${esc([who?pname(t.project):'',who&&t.person!=='Me'?t.person:'',t.due?(late?'Overdue, ':'')+nice(t.due):'No date'].filter(Boolean).join(' · '))}</span></button><select id="st-${esc(t.id)}" aria-label="Status of ${esc(t.title)}" data-st="${esc(t.id)}">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${k===t.status?'selected':''}>${v}</option>`).join('')}</select></div>`};
-const A=8*60,Z=23*60,pct=m=>Math.max(0,Math.min(100,(m-A)/(Z-A)*100));
+const A=8*60,Z=24*60,pct=m=>Math.max(0,Math.min(100,(m-A)/(Z-A)*100));
 
 function vToday(){
   const d=curDate(),bs=blocksFor(d),w=bs.filter(work),isT=d===today(),wk=D.weeks[monday(d)]||{},due=tasks(t=>open(t)&&t.due&&t.due<=d),cfg=D.settings.main||{};
@@ -130,7 +130,7 @@ function tick(){
   if(c)$('bl-'+c.id)?.classList.add('now');const p=$('ptr');if(p){p.style.left=pct(n)+'%';p.hidden=n<A||n>Z}
 }
 function vWeek(){
-  const m=S.wk||monday(today()),days=DN.map((_,i)=>add(m,i)),all=days.map(blocksFor),flat=all.flat(),cfg=D.settings.main||{},H=660,a=8*60,z=23*60,y=t=>(t-a)/(z-a)*H;
+  const m=S.wk||monday(today()),days=DN.map((_,i)=>add(m,i)),all=days.map(blocksFor),flat=all.flat(),cfg=D.settings.main||{},H=660,a=8*60,z=24*60,y=t=>(t-a)/(z-a)*H;
   const ks=Object.keys(KIND).filter(k=>k!=='break'&&k!=='buffer').map(k=>{const l=flat.filter(b=>b.kind===k);return{k,p:mins(l),d:mins(l.filter(b=>b.done))}}).filter(x=>x.p);
   const tot=ks.reduce((t,x)=>t+x.p,0),dn=ks.reduce((t,x)=>t+x.d,0);
   return`<div class="row sp"><h1>${pd(m).getDate()} ${MN[pd(m).getMonth()]} to ${pd(days[6]).getDate()} ${MN[pd(days[6]).getMonth()]}</h1><div class="row"><button class="b sq" id="pw" data-a="wk" data-n="-7" aria-label="Previous week">‹</button><button class="b" id="tw" data-a="wk" data-n="0">This week</button><button class="b sq" id="nw" data-a="wk" data-n="7" aria-label="Next week">›</button></div></div>
@@ -214,14 +214,14 @@ const pOpts=x=>[...(x||[]),...areas().flatMap(([a,l])=>l.map(p=>[p.id,p.name,a])
 const F={
  task(a){const t=D.tasks[a.id]||{project:a.project||'mycar',person:a.person||'Me',status:'todo',due:''};return{h:a.id?'Edit task':'Add task',v:t,f:[['title','Task','text',1],['person','Who','people'],['project','Project','select',0,pOpts()],['due','Due','date'],['status','Status','select',0,Object.entries(ST)],['note','Details','area']],
   save(v){const o={...v,doneAt:v.status==='done'?(t.doneAt||today()):''};if(a.id)put('tasks/'+a.id,o);else put('tasks/'+uid(),{...o,created:today()},'set')},del:a.id&&['tasks/'+a.id,t]}},
- block(a){const d=a.date,b=blocksFor(d).find(x=>x.id===a.id)||{title:'',s:9*60,e:10*60,kind:'own',project:''},isNew=!a.id;return{h:isNew?'Add block':'Edit block',v:{...b,s:hm(b.s),e:hm(b.e),scope:'day'},f:[['title','What','text',1],['s','From','time',1],['e','To','time',1],['kind','Type','select',0,kOpts],['project','Project','select',0,pOpts([['','None'],['business','Business research'],['study','Studies'],['all','All projects']])],...(b.extra?[]:[['scope','Apply to','select',0,[['day',nice(d)+' only'],['week','Every '+DN[dow(d)]]]]])],
-  save(v){const s=mh(v.s),e=mh(v.e);if(!(e>s)){return'The end must be after the start.'}const o={title:v.title,s,e,kind:v.kind,project:v.project};
+ block(a){const d=a.date,b=blocksFor(d).find(x=>x.id===a.id)||{title:'',s:9*60,e:10*60,kind:'own',project:''},isNew=!a.id;return{h:isNew?'Add block':'Edit block',v:{...b,s:hm(b.s),e:hm(b.e),scope:'day'},f:[['title','What','text',1],['s','From','time',1],['e','To','time',1],['kind','Type','select',0,kOpts],['project','Project','select',0,pOpts([['','None'],['business','Personal research'],['study','Studies'],['all','All projects']])],...(b.extra?[]:[['scope','Apply to','select',0,[['day',nice(d)+' only'],['week','Every '+DN[dow(d)]]]]])],
+  save(v){const s=mh(v.s),e=mh(v.e)||1440;if(!(e>s)){return'The end must be after the start.'}const o={title:v.title,s,e,kind:v.kind,project:v.project};
    if(isNew||b.extra){const id=a.id||'x'+uid();if(v.scope==='week')put('settings/week',{blocks:{[id]:{...o,day:dow(d)}}});else put('days/'+d,{extra:{[id]:o}})}
    else if(v.scope==='week'){const f=D.settings.week.blocks[a.id],dr=f.course&&f.course===D.settings.main?.drop;put('settings/week',{blocks:{[a.id]:dr?{s,e,freed:{title:v.title,kind:v.kind,project:v.project}}:o}})}
    else put('days/'+d,{mv:{[a.id]:o}});
    const c=blocksFor(d).find(x=>x.id!==a.id&&x.s<e&&s<x.e);if(c)toast('Saved. It overlaps with '+c.title+'.')},
   x:isNew?[]:b.extra?[['Remove',()=>{put('days/'+d,{extra:{[a.id]:{gone:true}}});toast('Block removed.',()=>put('days/'+d,{extra:{[a.id]:{gone:false}}}))}]]:[['Skip '+nice(d),()=>{put('days/'+d,{skip:{[a.id]:true}});toast('Skipped for '+nice(d)+'.',()=>put('days/'+d,{skip:{[a.id]:false}}))}],['Remove every week',()=>{put('settings/week',{blocks:{[a.id]:{gone:true}}});toast('Removed from every week.',()=>put('settings/week',{blocks:{[a.id]:{gone:false}}}))}]]}},
- goal(a){const g=D.goals[a.id]||{title:'',project:'mycar',by:''};return{h:a.id?'Edit goal':'Add goal',v:g,f:[['title','What should be true','area',1],['project','For','select',0,pOpts([['study','Studies'],['business','Business research']])],['by','By','date']],save(v){if(a.id)put('goals/'+a.id,{...v,draft:false});else put('goals/'+uid(),{...v,done:false,draft:false},'set')},del:a.id&&['goals/'+a.id,g]}},
+ goal(a){const g=D.goals[a.id]||{title:'',project:'mycar',by:''};return{h:a.id?'Edit goal':'Add goal',v:g,f:[['title','What should be true','area',1],['project','For','select',0,pOpts([['study','Studies'],['business','Personal research']])],['by','By','date']],save(v){if(a.id)put('goals/'+a.id,{...v,draft:false});else put('goals/'+uid(),{...v,done:false,draft:false},'set')},del:a.id&&['goals/'+a.id,g]}},
  proj(a){const p=D.projects[a.id]||{name:'',area:a.area||'',outcome:'',people:[],role:'guide'};return{h:a.id?'Edit project':'Add project',v:{...p,people:(p.people||[]).join(', ')},f:[['name','Name','text',1],['area','Area, such as Work or Personal','areas'],['outcome','The one outcome it must reach next','area'],['people','People, separated by commas','text']],save(v){const o={...v,people:v.people.split(',').map(s=>s.trim()).filter(Boolean)};if(a.id)put('projects/'+a.id,o);else{const id=uid();put('projects/'+id,{...o,role:'guide',order:50},'set');S.pid=id}},del:a.id&&['projects/'+a.id,p]}},
  table(a){const t=D.tables[a.id];return t?{h:'Edit table',v:{...t,cols:t.cols.map(c=>c.n).join('\n')},f:[['title','Title','text',1],['project','Project','select',0,pOpts(D.projects[t.project]?[]:[[t.project,'No project']])],['cols','Columns, one per line','area',1]],
   save(v){const l=[...new Set(v.cols.split('\n').map(s=>s.trim()).filter(Boolean))],used=new Set(t.cols.filter(c=>l.includes(c.n)).map(c=>c.k));let at=-1,nx=Math.max(-1,...Object.values(t.rows||{}).flatMap(x=>Object.keys(x.c||{})).concat(t.cols.map(c=>c.k)).map(k=>+k.slice(1)))+1;
