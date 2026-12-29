@@ -1,2 +1,3 @@
 planner-data.json
 planner-backup-*.json
+__pycache__/
