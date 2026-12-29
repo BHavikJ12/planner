@@ -417,5 +417,35 @@ def main(names):
     return bad
 
 
+def test_removing_a_weekly_block_keeps_the_past():
+    d = seed(**{'days/2027-01-04': {'done': {'mon-a': True}}})
+    with App(docs=d) as a:
+        a.tab('week'); a.click('#nw'); a.click('.wk .hd'); a.click('.day .link', 'Alpha'); a.click('#sheet [data-i]', 'Remove every week')
+        assert 'Alpha' not in a.text('.day')[0], 'gone on Mon 11 Jan'
+        a.tab('week'); assert 'Alpha | 0 h done of 2 h' in a.text('.sr'), a.text('.sr')
+        a.click('#tw'); assert 'Alpha | 2 h done of 4 h' in a.text('.sr'), 'the ticked hours of this week must stay: %s' % a.text('.sr')
+        assert not a.errors(), a.errors()
+
+
+def test_split_twice_uses_other_blocks():
+    with App(docs=seed()) as a:
+        a.tab('projects'); a.click('.pj[data-id=alpha]')
+        for n in ('One', 'Two'): a.click('#sp'); a.set('#f-title', n); a.set('#f-hours', '2'); assert a.save() is None
+        due = [t['due'] for t in a.docs().values() if ', sitting' in t.get('title', '')]
+        assert len(due) == 2 and len(set(due)) == 2, 'two jobs share one block: %s' % due
+
+
+def test_goal_text_is_saved_when_the_page_closes():
+    with App(docs=seed()) as a:
+        a.tab('goals'); a.js("const e=document.querySelector('#w-moved');e.value='Quick note';e.dispatchEvent(new Event('input',{bubbles:true}));dispatchEvent(new Event('pagehide'))")
+        assert a.docs().get('weeks/2027-01-04', {}).get('moved') == 'Quick note', 'typed text was lost'
+
+
+def test_quarter_hours_really_took():
+    with App(docs=seed()) as a:
+        a.click('#pd'); a.click('#pd'); a.click('.day .link', 'Alpha'); a.set('#f-took', '0.75'); assert a.save() is None, '0.75 h is refused'
+        assert a.docs()['days/2027-01-04']['took']['mon-a'] == .75
+
+
 if __name__ == '__main__':
     sys.exit(1 if main(sys.argv[1:]) else 0)

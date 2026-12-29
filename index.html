@@ -9,7 +9,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
-h1,h2,h3,p{margin:0}h1{font-weight:500;font-size:clamp(32px,6vw,48px);line-height:1.05;letter-spacing:-.02em}h2{font-weight:600;font-size:20px;line-height:1.25}h3{font-weight:600;font-size:16px}
+h1,h2,h3,p{margin:0}h1{font-weight:500;font-size:clamp(32px,6vw,48px);line-height:1.05;letter-spacing:-.02em;overflow-wrap:anywhere}h2{font-weight:600;font-size:20px;line-height:1.25}h3{font-weight:600;font-size:16px}
 main,nav>div{max-width:1160px;margin:auto;padding-inline:max(16px,3vw)}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .b{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--card);border-radius:8px;font-weight:500}.b.k{background:var(--ink);color:var(--bg);border-color:var(--ink)}.b.sq{width:44px;padding:0}
@@ -85,11 +85,13 @@ const curDate=()=>S.date||today(),tab=()=>{const h=location.hash.slice(1);return
 const vals=o=>Object.entries(o).map(([id,v])=>({id,...v})),projs=()=>vals(D.projects).sort((a,b)=>(a.order||99)-(b.order||99)),areas=()=>{const m=new Map();projs().forEach(p=>{const a=p.area||'';m.set(a,[...(m.get(a)||[]),p])});return[...m].sort((x,y)=>!x[0]-!y[0])},pname=id=>D.projects[id]?.name||({business:'Personal research',study:'Studies',all:'All projects'})[id]||'';
 const tasks=f=>vals(D.tasks).filter(f).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')||a.title.localeCompare(b.title)),open=t=>t.status!=='done';
 
+/* a weekly block that ended keeps its past: until = its last date */
+const live=b=>!b.gone&&!b.until,yest=()=>add(today(),-1);
 /* blocks for a date: weekly pattern + course choice + that day's changes */
 function blocksFor(date){
   const day=D.days[date]||{},cfg=D.settings.main||{},term=date>=(cfg.semStart||'0')&&(!cfg.semEnd||date<=cfg.semEnd),off=dayOff(date),out=[];
   for(const[id,b]of Object.entries(D.settings.week?.blocks||{})){
-    if(b.gone||b.day!==dow(date)||day.skip?.[id])continue;
+    if(b.gone||b.day!==dow(date)||day.skip?.[id]||b.until&&date>b.until&&!day.done?.[id])continue;
     let x={id,...b};
     if(!term&&(b.kind==='class'||b.kind==='study')||off&&(off.what==='all'||b.kind==='class'))continue;
     out.push({...x,...(day.mv?.[id]||{})});
@@ -128,7 +130,7 @@ const A=8*60,Z=24*60,pct=m=>Math.max(0,Math.min(100,(m-A)/(Z-A)*100));
 
 function vToday(){
   const d=curDate(),bs=blocksFor(d),w=bs.filter(work),isT=d===today(),wk=D.weeks[monday(d)]||{},dl=deadlines(),due=dl.filter(x=>x.d<=d),soon=dl.filter(x=>x.d>d),cfg=D.settings.main||{};
-  const top=[1,2,3].map(i=>wk['p'+i]).filter(Boolean),overlap=(b,i)=>i&&bs[i-1].e>b.s;
+  const top=[1,2,3].map(i=>wk['p'+i]).filter(Boolean),overlap=(b,i)=>bs.slice(0,i).some(x=>x.e>b.s);
   return`<div class="row sp"><h1>${nice(d)}</h1><div class="row"><button class="b sq" id="pd" data-a="day" data-n="-1" aria-label="Previous day">‹</button><button class="b" id="td" data-a="day" data-n="0">Today</button><button class="b sq" id="nd" data-a="day" data-n="1" aria-label="Next day">›</button></div></div>
 ${isT&&dl.length?`<div class="nx" aria-label="Next deadlines">${dl.slice(0,2).map(x=>`<button data-a="${x.a}" data-id="${esc(x.id)}"><b>${esc(x.n)}</b><span class="sm ${x.d<=d?'hot':'dim'}">${esc(inDays(x.d))}</span></button>`).join('')}</div>`:''}${dayOff(d)?`<p><b>${esc(dayOff(d).name)}</b> <span class="dim">${dayOff(d).what==='all'?'Day off, nothing is scheduled.':'No classes.'}</span></p>`:''}
 <section><div class="read" id="now"></div>
@@ -165,22 +167,25 @@ const mine=t=>!t.person||t.person==='Me';
 const FIXED=['','study','business','all'];
 function owned(id){
   const own=c=>vals(D[c]).filter(x=>x.project===id),inDays=k=>Object.entries(D.days).flatMap(([d,v])=>Object.entries(v[k]||{}).filter(([,b])=>!b.gone&&b.project===id).map(([b,x])=>({d,id:b,...x})));
-  return{tasks:own('tasks'),goals:own('goals'),tables:own('tables'),checkins:own('checkins'),week:Object.entries(D.settings.week?.blocks||{}).filter(([,b])=>!b.gone&&b.project===id).map(([k,b])=>({id:k,...b})),extra:inDays('extra'),mv:inDays('mv')};
+  return{tasks:own('tasks'),goals:own('goals'),tables:own('tables'),checkins:own('checkins'),week:Object.entries(D.settings.week?.blocks||{}).filter(([,b])=>live(b)&&b.project===id).map(([k,b])=>({id:k,...b})),extra:inDays('extra'),mv:inDays('mv')};
 }
 const COUNT=[['tasks','task'],['goals','goal'],['week','weekly block'],['extra','calendar block'],['tables','table'],['checkins','check-in note']];
-const ownedText=o=>COUNT.map(([k,n])=>{const c=(k==='extra'?o.extra.filter(b=>b.d>=today()):o[k]).length;return c?c+' '+n+(c===1?'':'s'):''}).filter(Boolean).join(', ');
-const leftovers=()=>{const ids=new Set();for(const c of['tasks','goals','checkins'])vals(D[c]).forEach(x=>ids.add(x.project||''));Object.values(D.settings.week?.blocks||{}).forEach(b=>b.gone||ids.add(b.project||''));for(const d in D.days)if(d>=today())Object.values(D.days[d].extra||{}).forEach(b=>b.gone||ids.add(b.project||''));return[...ids].filter(i=>!D.projects[i]&&!FIXED.includes(i))};
+const ownedText=o=>COUNT.map(([k,n])=>{const c=k==='extra'?o.extra.filter(b=>b.d>=today()).length+o.mv.filter(b=>b.d>=today()&&!o.week.some(w=>w.id===b.id)&&blocksFor(b.d).some(x=>x.id===b.id)).length:o[k].length;return c?c+' '+n+(c===1?'':'s'):''}).filter(Boolean).join(', ');
+const leftovers=()=>{const ids=new Set();for(const c of['tasks','goals','checkins'])vals(D[c]).forEach(x=>ids.add(x.project||''));Object.values(D.settings.week?.blocks||{}).forEach(b=>live(b)&&ids.add(b.project||''));for(const d in D.days)if(d>=today())blocksFor(d).forEach(b=>ids.add(b.project||''));return[...ids].filter(i=>!D.projects[i]&&!FIXED.includes(i))};
 /* to = another project's id, or '' to delete; past calendar blocks are kept as history */
 function reassign(id,to){
   const o=owned(id),ops=[],undo=[],days={},back={};
   for(const c of['tasks','goals','tables','checkins'])o[c].forEach(x=>{const p=c+'/'+x.id;if(to){ops.push([p,{project:to}]);undo.push([p,{project:id}])}else{ops.push([p,null,'del']);undo.push([p,clean(x),'set'])}});
-  if(o.week.length){const f=v=>({blocks:Object.fromEntries(o.week.map(b=>[b.id,v]))});ops.push(['settings/week',f(to?{project:to}:{gone:true})]);undo.push(['settings/week',f(to?{project:id}:{gone:false})])}
-  for(const k of['extra','mv'])o[k].forEach(b=>{if(k==='extra'&&!to&&b.d<today())return;const v=to||k==='mv'?[{project:to},{project:id}]:[{gone:true},{gone:false}];((days[b.d]??={})[k]??={})[b.id]=v[0];((back[b.d]??={})[k]??={})[b.id]=v[1]});
+  if(o.week.length){const f=v=>({blocks:Object.fromEntries(o.week.map(b=>[b.id,v]))});ops.push(['settings/week',f(to?{project:to}:{until:yest()})]);undo.push(['settings/week',f(to?{project:id}:{until:''})])}
+  const day=(d,k,b,now,old)=>{((days[d]??={})[k]??={})[b]=now;((back[d]??={})[k]??={})[b]=old};
+  for(const k of['extra','mv'])o[k].forEach(b=>{if(to)day(b.d,k,b.id,{project:to},{project:id});else if(b.d>=today())k==='extra'?day(b.d,k,b.id,{gone:true},{gone:false}):D.days[b.d].skip?.[b.id]||day(b.d,'skip',b.id,true,false)});
+  /* a day of this project's weekly block that was given to another project stays, as a block of its own */
+  if(!to)for(const d in D.days)if(d>=today())o.week.forEach(b=>{const m=D.days[d].mv?.[b.id];if(m?.project&&m.project!==id&&!D.days[d].skip?.[b.id]&&!D.days[d].done?.[b.id])day(d,'extra','x'+b.id,{title:b.title,s:b.s,e:b.e,kind:b.kind,...m,gone:false},{gone:true})});
   for(const d in days){ops.push(['days/'+d,days[d]]);undo.push(['days/'+d,back[d]])}
   return{ops,undo};
 }
 function retitle(id,from,to){
-  const f=b=>b.title?.toLowerCase().startsWith(from.toLowerCase())?to+b.title.slice(from.length):null,o=owned(id),w={},days={};if(!from)return;
+  const f=b=>b.title?.toLowerCase().startsWith(from.toLowerCase())&&!/^[\p{L}\p{N}]/u.test(b.title.slice(from.length))?to+b.title.slice(from.length):null,o=owned(id),w={},days={};if(!from)return;
   o.week.forEach(b=>{const t=f(b);if(t)w[b.id]={title:t}});if(Object.keys(w).length)put('settings/week',{blocks:w});
   for(const k of['extra','mv'])o[k].forEach(b=>{const t=f(b);if(t)((days[b.d]??={})[k]??={})[b.id]={title:t}});for(const d in days)put('days/'+d,days[d]);
 }
@@ -201,7 +206,7 @@ const missed=()=>{const t=today(),from=D.settings.main?.track||t;return[7,6,5,4,
 function moveMissed(d,id){
   const b=blocksFor(d).find(x=>x.id===id);if(!b)return;const n=b.e-b.s;
   for(let i=0;i<14;i++){const to=add(today(),i),g=gaps(to,540,1260).find(([s,e])=>e-s>=n);if(!g)continue;
-    const nid='x'+uid(),was=x=>b.extra?{extra:{[id]:{gone:x}}}:{skip:{[id]:x}},nu=x=>x?{title:b.title,s:g[0],e:g[0]+n,kind:b.kind,project:b.project||'',auto:false,gone:false}:{gone:true};
+    const nid='x'+uid(),was=x=>b.extra?{extra:{[id]:{gone:x}}}:{skip:{[id]:x}},nu=x=>x?{title:b.title,s:g[0],e:g[0]+n,kind:b.kind,project:b.project||'',task:b.task||'',auto:false,gone:false}:{gone:true};
     return many([['days/'+d,was(true)],['days/'+to,{extra:{[nid]:nu(1)}}]],[['days/'+d,was(false)],['days/'+to,{extra:{[nid]:nu(0)}}]],b.title+' moved to '+nice(to)+', '+span(g[0],g[0]+n)+'.')}
   toast('No free slot of '+hrs(n)+' in the next two weeks.');
 }
@@ -210,14 +215,25 @@ function missedPanel(){
   return`<div class="panel"><h2>Not ticked off</h2>${sh.map(b=>`<div class="ms"><p><b>${esc(b.title)}</b><br><span class="sm dim num">${nice(b.d)}, ${span(b.s,b.e)}</span></p><div class="row"><button class="b" data-a="mmove" data-d="${b.d}" data-id="${esc(b.id)}" aria-label="Move ${esc(b.title)} to a free slot">Move to a free slot</button><button class="b" data-a="mdone" data-d="${b.d}" data-id="${esc(b.id)}" aria-label="${esc(b.title)} was done">Done</button><button class="b" data-a="mlet" data-d="${b.d}" data-id="${esc(b.id)}" aria-label="Let ${esc(b.title)} go">Let it go</button></div></div>`).join('')}${l.length>4?`<button class="b" id="am" data-a="allmissed" style="margin-top:10px">${S.allMissed?'Show fewer':'Show '+(l.length-4)+' more'}</button>`:''}</div>`;
 }
 
-/* minutes already in the calendar for a project, from now to a date */
-const ahead=(id,upto,skip)=>{let n=0;for(let d=today(),i=0;d<=upto&&i<60;d=add(d,1),i++)n+=mins(blocksFor(d).filter(b=>b.project===id&&work(b)&&!b.done&&(d>today()||b.s>nowM())&&!skip?.(d,b)));return n};
+/* matches a project's coming blocks to my tasks that have hours: each block goes to the task due soonest that it still helps.
+   left = minutes of a task with no time in the calendar yet, todo = minutes not done yet */
+function cover(id,skip){
+  const t0=today(),ts=tasks(t=>open(t)&&mine(t)&&t.project===id&&+t.hours>0),left={},todo={},is=(b,t)=>b.task?b.task===t.id:b.title===pname(id)+': '+t.title;
+  ts.forEach(t=>{let n=t.hours*60;for(const d in D.days)for(const[k,b]of Object.entries(D.days[d].extra||{}))if(!b.gone&&b.project===id&&D.days[d].done?.[k]&&is(b,t))n-=spent({...b,done:true,took:D.days[d].took?.[k]});left[t.id]=todo[t.id]=Math.max(0,n)});
+  const late=t=>!t.due||t.due<t0,order=[...ts.filter(t=>!late(t)),...ts.filter(late)];
+  if(ts.length)for(let i=0,d=t0;i<60;i++,d=add(d,1))for(const b of blocksFor(d))if(b.project===id&&work(b)&&!b.done&&(i||b.s>nowM())&&!skip?.(d,b)){
+    let n=b.e-b.s;for(const t of[...order].sort((x,y)=>is(b,y)-is(b,x)))if(n>0&&left[t.id]&&(late(t)||d<=t.due)){const g=Math.min(n,left[t.id]);left[t.id]-=g;n-=g}}
+  return{ts,left,todo};
+}
+/* my tasks that need time in the week starting m: no date, overdue, or due that week */
+const inWeek=(t,m)=>!t.due||t.due<today()||t.due>=m&&t.due<=add(m,6);
+const lacking=(id,m,skip)=>{const c=cover(id,skip),l=c.ts.filter(t=>inWeek(t,m));return{any:l.length>0,n:l.reduce((a,t)=>a+c.left[t.id],0)}};
 /* for my dated tasks with hours: is there time planned, and is there enough free time at all */
 function risks(){
-  const t0=today(),l=tasks(t=>open(t)&&mine(t)&&+t.hours>0&&t.due>=t0&&t.due<=add(t0,28)),out={},ids=[...new Set(l.map(t=>t.project))],used={};let need=0,have=0,d=t0;
+  const t0=today(),l=tasks(t=>open(t)&&mine(t)&&t.project&&+t.hours>0&&t.due>=t0&&t.due<=add(t0,28)),out={},ids=[...new Set(l.map(t=>t.project))],cov=Object.fromEntries(ids.map(i=>[i,cover(i)]));let need=0,have=0,d=t0;
   for(const t of l){for(;d<=t.due;d=add(d,1)){if(dow(d)<6)have+=gaps(d,540,1260).reduce((a,g)=>a+g[1]-g[0],0);have+=mins(blocksFor(d).filter(b=>ids.includes(b.project)&&work(b)&&!b.done&&(d>t0||b.s>nowM())))}
-    const h=t.hours*60;need+=h;const got=Math.max(0,Math.min(h,ahead(t.project,t.due)-(used[t.project]||0)));used[t.project]=(used[t.project]||0)+got;
-    if(need>have)out[t.id]='Not enough free time before this';else if(got<h)out[t.id]=hrs(got)+' of '+hrs(h)+' in the calendar'}
+    const c=cov[t.project],h=c.todo[t.id];need+=h;
+    if(need>have)out[t.id]='Not enough free time before this';else if(c.left[t.id]>0)out[t.id]=hrs(h-c.left[t.id])+' of '+hrs(h)+' in the calendar'}
   return out;
 }
 
@@ -254,14 +270,14 @@ function tGroups(t){
   return t.cols.length>1&&m.size<rs.length?{cols:t.cols.slice(1),groups:[...m]}:{cols:t.cols,groups:rs.length?[[null,rs]]:[]};
 }
 function parseTable(s){
-  s=s.trim().replace(/^```\w*\n([\s\S]*?)\n?```$/,'$1').trim();
+  s=s.replace(/^\uFEFF/,'').replace(/^([^\S\n]*\n)+/,'').trimEnd();if(/^\s*[{[|`]/.test(s))s=s.trim().replace(/^```\w*\n([\s\S]*?)\n?```$/,'$1').trim();
   const txt=v=>v==null?'':typeof v==='object'?JSON.stringify(v):String(v).trim();
   const label=k=>/^id$/i.test(k)?'ID':/^[a-z][a-z0-9]*([A-Z_]|$)/.test(k)&&!/\s/.test(k)?(x=>x[0].toUpperCase()+x.slice(1))(k.replace(/_/g,' ').replace(/([a-z0-9])([A-Z])/g,'$1 $2').toLowerCase()):k;
   let title='',heads,rows;
   if(/^[{[]/.test(s)){
     let j;try{j=JSON.parse(s)}catch(e){return'This looks like JSON, but it has a mistake in it: '+e.message}
     const l=Array.isArray(j)?j:j.rows;if(!Array.isArray(l)||l.some(x=>!x||typeof x!=='object'))return'The JSON needs a "rows" list.';
-    title=txt(j.title);const cs=Array.isArray(j.columns)?j.columns.map(c=>c&&typeof c==='object'?[c.key??c.name,txt(c.name??c.label??c.key)]:[c,label(txt(c))]):[...new Set(l.flatMap(x=>Array.isArray(x)?x.map((_,i)=>i):Object.keys(x)))].map(k=>[k,typeof k==='number'?'Column '+(k+1):label(k)]);
+    title=txt(j.title);const lists=l.length&&!j.columns&&l.every(Array.isArray),cs=lists?(w=>(h=>Array.from({length:w},(_,i)=>[i,txt(h[i])]))(l.shift()))(Math.max(...l.map(x=>x.length))):Array.isArray(j.columns)?j.columns.map(c=>c&&typeof c==='object'?[c.key??c.name??c.label,txt(c.name??c.label??c.key)]:[c,label(txt(c))]):[...new Set(l.flatMap(x=>Array.isArray(x)?x.map((_,i)=>i):Object.keys(x)))].map(k=>[k,typeof k==='number'?'Column '+(k+1):label(k)]);
     heads=cs.map(c=>c[1]);rows=l.map(x=>cs.map(([k],i)=>txt(Array.isArray(x)?x[i]:x[k])));
   }else{
     let g;
@@ -271,7 +287,9 @@ function parseTable(s){
       if(q)return'A quote mark is opened but never closed.';row.push(c.trim());g.push(row)}
     g=g.filter(x=>x.some(Boolean));const n=Math.max(0,...g.map(x=>x.length));heads=Array.from({length:n},(_,i)=>g[0]?.[i]||'Column '+(i+1));rows=g.slice(1).map(x=>heads.map((_,i)=>x[i]||''));
   }
-  if(!heads.length)return'No columns were found.';if(heads.length>30||rows.length>500)return'That is too big. The limit is 30 columns and 500 rows.';
+  if(!heads.some(Boolean))return'No columns were found.';
+  heads=heads.map((n,i)=>n.replace(/\s+/g,' ')||'Column '+(i+1));heads=heads.map((n,i)=>{let x=n,k=2;while(heads.indexOf(x)<i&&heads.indexOf(x)>=0||x!==n&&heads.includes(x))x=n+' '+k++;return heads[i]=x});
+  if(heads.length>30||rows.length>500)return'That is too big. The limit is 30 columns and 500 rows.';
   return{title,cols:heads.map((n,i)=>({k:'c'+i,n:n||'Column '+(i+1)})),rows:Object.fromEntries(rows.map((x,i)=>['r'+i,{o:i,st:'todo',c:Object.fromEntries(x.map((v,j)=>['c'+j,v]))}]))};
 }
 function vTable(t){
@@ -287,7 +305,7 @@ function vProjects(){
   if(!p){
     const late=tasks(t=>open(t)&&(t.status==='blocked'||t.due&&t.due<today()));
     return`<div class="row sp"><h1>Projects</h1><button class="b" id="np" data-a="newproj">Add project</button></div>${areas().map(([a,l])=>`<section class="panel"><div class="row sp"><h2>${esc(a||(areas().length>1?'Not in an area yet':'All projects'))}</h2><button class="b" data-a="newproj" data-p="${esc(a)}" aria-label="Add project${a?' to '+esc(a):''}">Add</button></div><div class="pl">${l.map(x=>{const o=tasks(t=>t.project===x.id&&open(t)),bl=o.filter(k=>k.status==='blocked').length,c=lastCk(x.id)[0];return`<button class="pj" data-a="goproj" data-id="${esc(x.id)}"><span><b>${esc(x.name)}</b><span class="sm dim">${esc([x.deadline?'Deadline '+nice(x.deadline):'',x.outcome,c?'Last check-in '+nice(c.date):''].filter(Boolean).join(' · ')||'No outcome written yet')}</span></span><span class="num sm ${o.length?'':'dim'}">${o.length?o.length+' pending':'No tasks'}${bl?`<br><span class="hot">${bl} blocked</span>`:''}${x.hours?'<br>'+need(x,monday(today())):''}</span></button>`}).join('')}</div></section>`).join('')||'<p class="dim">No projects yet.</p>'}
-${late.length?`<section class="panel"><h2>Blocked or overdue</h2>${late.map(t=>taskRow(t,1)).join('')}</section>`:''}${(l=>l.length?`<section class="panel"><h2>Left over from deleted projects</h2><div class="pl">${l.map(i=>{const o=owned(i);return`<button class="pj" data-a="clean" data-id="${esc(i)}"><span><b>${esc((o.tasks[0]||o.week[0]||o.goals[0]||o.extra[0]||{}).title||'Notes')}</b><span class="sm dim">${esc(ownedText(o))}</span></span><span class="sm">Move or delete</span></button>`}).join('')}</div></section>`:'')(leftovers())}${(l=>l.length?`<section class="panel"><h2>Tables without a project</h2><div class="pl">${tList(l)}</div></section>`:'')(byTitle(t=>!D.projects[t.project]))}`;
+${late.length?`<section class="panel"><h2>Blocked or overdue</h2>${late.map(t=>taskRow(t,1)).join('')}</section>`:''}${(l=>l.length?`<section class="panel"><h2>Left over from deleted projects</h2><div class="pl">${l.map(i=>{const o=owned(i);return`<button class="pj" data-a="clean" data-id="${esc(i)}"><span><b>${esc((o.tasks[0]||o.week[0]||o.goals[0]||o.extra[0]||o.mv[0]||{}).title||'Notes')}</b><span class="sm dim">${esc(ownedText(o))}</span></span><span class="sm">Move or delete</span></button>`}).join('')}</div></section>`:'')(leftovers())}${(l=>l.length?`<section class="panel"><h2>Tables without a project</h2><div class="pl">${tList(l)}</div></section>`:'')(byTitle(t=>!D.projects[t.project]))}`;
   }
   const ts=tasks(t=>t.project===p.id),names=[...new Set([...(p.people||[]),...ts.filter(open).map(t=>t.person||'Nobody yet')])],shown=t=>S.showDone||open(t),nd=ts.filter(t=>!open(t)).length,cs=lastCk(p.id);
   return`<div class="row sp"><div>${p.area?`<p class="dim">${esc(p.area)}</p>`:''}<h1>${esc(p.name)}</h1></div><button class="b" id="ep" data-a="editproj">Edit project and people</button></div>${chips}
@@ -309,6 +327,7 @@ ${prev&&(prev.moved||prev.stuck)?`<details><summary>Last week</summary><p class=
 function render(force){
   const a=document.activeElement;
   if(!force&&view.contains(a)&&/^(TEXTAREA|SELECT)$/.test(a.tagName)||!force&&view.contains(a)&&a.tagName==='INPUT'&&a.type!=='checkbox'){dirty=true;return}
+  if(view.querySelector('#login'))return;
   dirty=false;document.querySelectorAll('nav a').forEach(n=>n.hash==='#'+tab()?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));
   if(err){view.innerHTML='<h1>Planner</h1><p>'+esc(err)+'</p>';return}
   if(!['settings','days','projects','tasks'].every(k=>seen.has(k))){view.innerHTML='<p class="dim">'+(stale?'Your plan can\'t be reached yet. It will appear when the connection is back.':'Loading your planner…')+'</p>';return}
@@ -319,17 +338,19 @@ function render(force){
 
 /* sheet forms */
 const pOpts=x=>[...(x||[]),...areas().flatMap(([a,l])=>l.map(p=>[p.id,p.name,a]))],kOpts=Object.entries(KIND);
+/* keeps a value that is no longer in the list, so saving a form can't change it silently */
+const keepOpt=(id,l)=>D.projects[id]||l.some(x=>x[0]===(id||''))?l:[[id||'',id?pname(id)||'Deleted project':'No project'],...l];
 const F={
- task(a){const t=D.tasks[a.id]||{project:a.project||projs()[0]?.id||'',person:a.person||'Me',status:'todo',due:'',...a.pre};return{h:a.id?'Edit task':'Add task',v:t,f:[['title','Task','text',1],['person','Who','people'],['project','Project','select',0,pOpts()],['due','Due','date'],['hours','Hours needed (optional)','number'],['status','Status','select',0,Object.entries(ST)],['note','Details','area']],
+ task(a){const t=D.tasks[a.id]||{project:a.project||projs()[0]?.id||'',person:a.person||'Me',status:'todo',due:'',...a.pre};return{h:a.id?'Edit task':'Add task',v:t,f:[['title','Task','text',1],['person','Who','people'],['project','Project','select',0,pOpts(keepOpt(t.project,[]))],['due','Due','date'],['hours','Hours needed (optional)','number'],['status','Status','select',0,Object.entries(ST)],['note','Details','area']],
   save(v){const o={...v,hours:+v.hours||'',doneAt:v.status==='done'?(t.doneAt||today()):''};if(a.id)put('tasks/'+a.id,o);else put('tasks/'+uid(),{...o,created:today(),...(t.table?{table:t.table,row:t.row}:{})},'set');toRow(t,v.status)},del:a.id&&['tasks/'+a.id,t]}},
- block(a){const d=a.date,b=blocksFor(d).find(x=>x.id===a.id)||{title:'',s:9*60,e:10*60,kind:'project',project:''},isNew=!a.id;return{h:isNew?'Add block':'Edit block',v:{...b,s:hm(b.s),e:hm(b.e),scope:'day'},f:[['title','What','text',1],['s','From','time',1],['e','To','time',1],['kind','Type','select',0,kOpts],['project','Project','select',0,pOpts([['','None'],['business','Personal research'],['study','Studies'],['all','All projects']])],...(b.extra?[]:[['scope','Apply to','select',0,[['day',nice(d)+' only'],['week','Every '+DN[dow(d)]]]]]),...(!isNew&&d<=today()?[['took','Hours it really took (optional)','number']]:[])],
+ block(a){const d=a.date,b=blocksFor(d).find(x=>x.id===a.id)||{title:'',s:9*60,e:10*60,kind:'project',project:''},isNew=!a.id;return{h:isNew?'Add block':'Edit block',v:{...b,s:hm(b.s),e:hm(b.e),scope:'day'},f:[['title','What','text',1],['s','From','time',1],['e','To','time',1],['kind','Type','select',0,kOpts],['project','Project','select',0,pOpts(keepOpt(b.project,[['','None'],['business','Personal research'],['study','Studies'],['all','All projects']]))],...(b.extra?[]:[['scope','Apply to','select',0,[['day',nice(d)+' only'],['week','Every '+DN[dow(d)]]]]]),...(!isNew&&d<=today()?[['took','Hours it really took (optional)','took']]:[])],
   save(v){const s=mh(v.s),e=mh(v.e)||1440;if(!(e>s)){return'The end must be after the start.'}const o={title:v.title,s,e,kind:v.kind,project:v.project};
    if(isNew||b.extra){const id=a.id||'x'+uid();if(v.scope==='week')put('settings/week',{blocks:{[id]:{...o,day:dow(d)}}});else put('days/'+d,{extra:{[id]:{...o,auto:false}}})}
-   else if(v.scope==='week'){put('settings/week',{blocks:{[a.id]:o}})}
+   else if(v.scope==='week'){put('settings/week',{blocks:{[a.id]:o}});if(D.days[d]?.mv?.[a.id])put('days/'+d,{mv:{[a.id]:o}})}
    else if(['title','s','e','kind'].some(k=>o[k]!==b[k])||(o.project||'')!==(b.project||''))put('days/'+d,{mv:{[a.id]:o}});
    if(v.took!==undefined&&(+v.took||'')!==(b.took||''))put('days/'+d,{took:{[a.id]:+v.took||''},...(+v.took?{done:{[a.id]:true}}:{})});
    const c=blocksFor(d).find(x=>x.id!==a.id&&x.s<e&&s<x.e);if(c)toast('Saved. It overlaps with '+c.title+'.')},
-  x:isNew?[]:b.extra?[['Remove',()=>{put('days/'+d,{extra:{[a.id]:{gone:true}}});toast('Block removed.',()=>put('days/'+d,{extra:{[a.id]:{gone:false}}}))}]]:[['Skip '+nice(d),()=>{put('days/'+d,{skip:{[a.id]:true}});toast('Skipped for '+nice(d)+'.',()=>put('days/'+d,{skip:{[a.id]:false}}))}],['Remove every week',()=>{put('settings/week',{blocks:{[a.id]:{gone:true}}});toast('Removed from every week.',()=>put('settings/week',{blocks:{[a.id]:{gone:false}}}))}]]}},
+  x:isNew?[]:b.extra?[['Remove',()=>{put('days/'+d,{extra:{[a.id]:{gone:true}}});toast('Block removed.',()=>put('days/'+d,{extra:{[a.id]:{gone:false}}}))}]]:[['Skip '+nice(d),()=>{put('days/'+d,{skip:{[a.id]:true}});toast('Skipped for '+nice(d)+'.',()=>put('days/'+d,{skip:{[a.id]:false}}))}],['Remove every week',()=>{put('settings/week',{blocks:{[a.id]:{until:add(d,-1)}}});toast('Removed from '+nice(d)+' on.',()=>put('settings/week',{blocks:{[a.id]:{until:''}}}))}]]}},
  sem(){const c=D.settings.main||{};return{h:'Semester dates',p:'Classes and weekly study blocks show only between these dates.',v:{semStart:c.semStart||'',semEnd:c.semEnd||''},f:[['semStart','First day','date'],['semEnd','Last day (optional)','date']],save(v){if(v.semStart&&v.semEnd&&v.semEnd<v.semStart)return'The last day must be after the first day.';put('settings/main',v);toast('Semester dates saved.')}}},
  exam(a){const x=D.settings.cal?.exams?.[a.id],id=a.id||uid();return{h:x?'Edit exam':'Add exam',v:x?{...x,s:hm(x.s),e:hm(x.e)}:{title:'',date:'',s:'09:00',e:'12:00'},f:[['title','Exam, such as AE717 midsem','text',1],['date','Date','date',1],['s','From','time',1],['e','To','time',1]],
   save(v){const s=mh(v.s),e=mh(v.e)||1440;if(e<=s)return'The end must be after the start.';put('settings/cal',{exams:{[id]:{title:v.title,date:v.date,s,e,gone:false}}});toast(v.title+' saved.')},
@@ -339,39 +360,37 @@ const F={
   x:x?[['Remove',()=>{put('settings/cal',{off:{[id]:{gone:true}}});toast('Days off removed.',()=>put('settings/cal',{off:{[id]:{gone:false}}}))}]]:[]}},
  delproj(a){const p=D.projects[a.id],o=owned(a.id);return{h:p?'Delete '+p.name:'Left over from a deleted project',p:'This includes '+ownedText(o)+'.',ok:p?'Delete project':'Apply',v:{to:'?'},f:[['to','What should happen to them','select',0,[['?','Choose'],['','Delete them too'],...pOpts().filter(x=>x[0]!==a.id).map(([k,n,g])=>[k,'Move to '+n,g])]]],
   save(v){if(v.to==='?')return'Choose what should happen to them first.';const r=reassign(a.id,v.to);if(p){r.ops.push(['projects/'+a.id,null,'del']);r.undo.unshift(['projects/'+a.id,p,'set'])}if(S.pid===a.id)S.pid='';many(r.ops,r.undo,(p?p.name+' deleted':'Cleaned up')+(v.to?', the rest moved to '+pname(v.to):'')+'.')}}},
- goal(a){const g=D.goals[a.id]||{title:'',project:projs()[0]?.id||'study',by:''};return{h:a.id?'Edit goal':'Add goal',v:g,f:[['title','What should be true','area',1],['project','For','select',0,pOpts([['study','Studies'],['business','Personal research']])],['by','By','date']],save(v){if(a.id)put('goals/'+a.id,{...v,draft:false});else put('goals/'+uid(),{...v,done:false,draft:false},'set')},del:a.id&&['goals/'+a.id,g]}},
- proj(a){const p=D.projects[a.id]||{name:'',area:a.area||'',outcome:'',people:[],role:'guide'};return{h:a.id?'Edit project':'Add project',v:{...p,people:(p.people||[]).join(', ')},f:[['name','Name','text',1],['area','Area, such as Work or Personal','areas'],['outcome','The one outcome it must reach next','area'],['deadline','Deadline (optional)','date'],['hours','Hours needed each week (optional)','number'],['people','People, separated by commas','text']],save(v){const o={...v,hours:+v.hours||'',people:v.people.split(',').map(s=>s.trim()).filter(Boolean)};if(a.id){put('projects/'+a.id,o);if(v.name!==p.name)retitle(a.id,p.name,v.name)}else{const id=uid();put('projects/'+id,{...o,role:'guide',order:50},'set');S.pid=id}},del:a.id&&['projects/'+a.id,p],onDel:a.id&&ownedText(owned(a.id))?()=>openSheet('delproj',{id:a.id}):null}},
- table(a){const t=D.tables[a.id];return t?{h:'Edit table',v:{...t,cols:t.cols.map(c=>c.n).join('\n')},f:[['title','Title','text',1],['project','Project','select',0,pOpts(D.projects[t.project]?[]:[[t.project,'No project']])],['cols','Columns, one per line','area',1]],
-  save(v){const l=[...new Set(v.cols.split('\n').map(s=>s.trim()).filter(Boolean))],used=new Set(t.cols.filter(c=>l.includes(c.n)).map(c=>c.k));let at=-1,nx=Math.max(-1,...Object.values(t.rows||{}).flatMap(x=>Object.keys(x.c||{})).concat(t.cols.map(c=>c.k)).map(k=>+k.slice(1)))+1;
-   if(l.length>30)return'The limit is 30 columns.';const cols=l.map(n=>{const o=t.cols.findIndex(c=>c.n===n);if(o>=0){at=o;return{k:t.cols[o].k,n}}const nxt=t.cols[at+1];if(nxt&&!used.has(nxt.k)){at++;used.add(nxt.k);return{k:nxt.k,n}}return{k:'c'+nx++,n}});put('tables/'+a.id,{title:v.title,project:v.project,cols});toast('Table saved.',()=>put('tables/'+a.id,{title:t.title,project:t.project,cols:t.cols}))},del:['tables/'+a.id,t]}
+ goal(a){const g=D.goals[a.id]||{title:'',project:projs()[0]?.id||'study',by:''};return{h:a.id?'Edit goal':'Add goal',v:g,f:[['title','What should be true','area',1],['project','For','select',0,pOpts(keepOpt(g.project,[['study','Studies'],['business','Personal research']]))],['by','By','date']],save(v){if(a.id)put('goals/'+a.id,{...v,draft:false});else put('goals/'+uid(),{...v,done:false,draft:false},'set')},del:a.id&&['goals/'+a.id,g]}},
+ proj(a){const p=D.projects[a.id]||{name:'',area:a.area||'',outcome:'',people:[],role:'guide'};return{h:a.id?'Edit project':'Add project',v:{...p,people:(p.people||[]).join(', ')},f:[['name','Name','text',1],['area','Area, such as Work or Personal','areas'],['outcome','The one outcome it must reach next','area'],['deadline','Deadline (optional)','date'],['hours','Hours needed each week (optional)','took'],['people','People, separated by commas','text']],save(v){const o={...v,hours:+v.hours||'',people:v.people.split(',').map(s=>s.trim()).filter(Boolean)};if(a.id){put('projects/'+a.id,o);if(v.name!==p.name)retitle(a.id,p.name,v.name)}else{const id=uid();put('projects/'+id,{...o,role:'guide',order:50},'set');S.pid=id}},del:a.id&&['projects/'+a.id,p],onDel:a.id&&ownedText(owned(a.id))?()=>openSheet('delproj',{id:a.id}):null}},
+ table(a){const t=D.tables[a.id];return t?{h:'Edit table',v:{...t,cols:t.cols.map(c=>c.n.replace(/\s+/g,' ')).join('\n')},f:[['title','Title','text',1],['project','Project','select',0,pOpts(D.projects[t.project]?[]:[[t.project,'No project']])],['cols','Columns, one per line','area',1]],
+  save(v){const same=v.cols===this.v.cols.trim(),l=v.cols.split('\n').map(s=>s.trim()).filter(Boolean),dup=l.find((n,i)=>l.indexOf(n)<i);if(!same&&dup)return'Two columns are called '+dup+'. Give each column its own name.';const used=new Set(t.cols.filter(c=>l.includes(c.n)).map(c=>c.k));let at=-1,nx=Math.max(-1,...Object.values(t.rows||{}).flatMap(x=>Object.keys(x.c||{})).concat(t.cols.map(c=>c.k)).map(k=>+k.slice(1)))+1;
+   if(l.length>30)return'The limit is 30 columns.';const cols=same?t.cols:l.map(n=>{const o=t.cols.findIndex(c=>c.n===n);if(o>=0){at=o;return{k:t.cols[o].k,n}}const nxt=t.cols[at+1];if(nxt&&!used.has(nxt.k)){at++;used.add(nxt.k);return{k:nxt.k,n}}return{k:'c'+nx++,n}});put('tables/'+a.id,{title:v.title,project:v.project,cols});toast('Table saved.',()=>put('tables/'+a.id,{title:t.title,project:t.project,cols:t.cols}))},del:['tables/'+a.id,t]}
   :{h:'Add table',p:'Copy cells from Excel or Google Sheets and paste them here. JSON, CSV and Markdown tables work too. The first line must be the column names. For an empty table, type only the names, separated by commas.',v:{title:'',data:''},f:[['title','Title (leave empty to use the one in your data)','text'],['data','Table','area',1]],
   save(v){const x=parseTable(v.data);if(typeof x==='string')return x;const id=uid(),n=Object.keys(x.rows).length;put('tables/'+id,{title:v.title||x.title||'Table',project:a.project,cols:x.cols,rows:x.rows,created:today()},'set');S.tid=id;toast('Added a table with '+n+' row'+(n===1?'':'s')+'.')}}},
  row(a){const t=D.tables[a.tid],x=t.rows?.[a.id],rs=tRows(t),k0=t.cols[0].k,path='tables/'+a.tid;return{h:x?'Edit row':'Add row',v:x?{...x.c,st:x.st}:{st:'todo',...(tGroups(t).cols.length<t.cols.length?{[k0]:rs.at(-1).c?.[k0]}:{})},f:[...t.cols.map(c=>[c.k,c.n,'cell']),['st','Status','select',0,Object.entries(ST)]],
-  save(v){const{st,...c}=v;if(x)toTasks(a.tid,a.id,st);if(!Object.values(c).some(Boolean))return'The row is empty.';put(path,{rows:{[a.id||'r'+uid()]:x?{st,c}:{st,c,o:Math.max(-1,...Object.values(t.rows||{}).map(r=>r.o))+1}}})},
+  save(v){const{st,...c}=v;if(!Object.values(c).some(Boolean))return'The row is empty.';if(x)toTasks(a.tid,a.id,st);put(path,{rows:{[a.id||'r'+uid()]:x?{st,c}:{st,c,o:Math.max(-1,...Object.values(t.rows||{}).map(r=>r.o))+1}}})},
   x:x?[['Delete row',()=>{put(path,{rows:{[a.id]:{gone:true}}});toast('Row deleted.',()=>put(path,{rows:{[a.id]:{gone:false}}}))}]]:[]}},
  ck(a){const c=D.checkins[a.id]||{date:today(),text:''};return{h:a.id?'Edit check-in':'Check-in note',v:c,f:[['date','Date','date',1],['text','Done, stuck, next','area',1]],save(v){if(a.id)put('checkins/'+a.id,v);else put('checkins/'+uid(),{...v,project:a.project},'set')},del:a.id&&['checkins/'+a.id,c]}},
  spread(a){return{h:'Split a big job',p:'It is cut into sittings and placed on this project\'s next blocks, one task per block.',v:{hours:6,person:'Me'},f:[['title','Job, such as Grader for task 2','text',1],['hours','Hours it needs','number',1],['person','Who','people']],
-  save(v){let left=Math.round(v.hours*60),out=[];const role=D.projects[a.project]?.role;for(let i=0;i<60&&left>0;i++){const d=add(today(),i);for(const b of blocksFor(d))if(left>0&&b.project===a.project&&b.e-b.s>=30&&!b.done&&(i||b.s>nowM())){const m=Math.min(left,b.e-b.s);left-=m;out.push([d,m])}}
+  save(v){let left=Math.round(v.hours*60),out=[];const role=D.projects[a.project]?.role;for(let i=0;i<60&&left>0;i++){const d=add(today(),i);for(const b of blocksFor(d))if(left>0&&b.project===a.project&&b.e-b.s>=30&&!b.done&&(i||b.s>nowM())&&!tasks(t=>open(t)&&t.block===b.id&&t.due===d).length){const m=Math.min(left,b.e-b.s);left-=m;out.push([d,m,b.id])}}
    if(!out.length)return'This project has no blocks in your week yet. Add one first.';
-   const ids=[];out.forEach(([d,m],i)=>{const id=uid()+i;ids.push(id);put('tasks/'+id,{title:v.title+', sitting '+(i+1)+' of '+out.length+' ('+hrs(m)+')',project:a.project,person:v.person||'Me',status:'todo',due:d,note:'',created:today()},'set')});
+   const ids=[];out.forEach(([d,m,block],i)=>{const id=uid()+i;ids.push(id);put('tasks/'+id,{title:v.title+', sitting '+(i+1)+' of '+out.length+' ('+hrs(m)+')',project:a.project,person:v.person||'Me',status:'todo',due:d,block,note:'',created:today()},'set')});
    toast(out.length+' sittings, finishing '+nice(out.at(-1)[0])+(left>0?'. Not all of it fits in 60 days':'')+'.',()=>ids.forEach(i=>put('tasks/'+i,null,'del')))}}}
 };
 function openSheet(name,args,keep){
   S.re=null;  const f=F[name](args),v={...f.v,...keep},dl=$('sheet');S.sheet={name,args};
-  const inp=([n,l,t,rq,op])=>{const at=`id="f-${n}" name="${n}" ${rq?'required':''}`,val=esc(v[n]??'');return`<label for="f-${n}">${esc(l)}${t==='area'||t==='cell'?`<textarea ${at} ${t==='cell'?'rows="1" class="cell"':''}>${val}</textarea>`:t==='select'?`<select ${at}>${optHtml(op,v[n])}</select>`:t==='people'?`<input ${at} list="ppl" value="${val}" autocomplete="off"><datalist id="ppl">${[...new Set(['Me',...(D.projects[v.project||args.project]?.people||[])])].map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`:t==='areas'?`<input ${at} list="ars" value="${val}" autocomplete="off"><datalist id="ars">${areas().filter(x=>x[0]).map(x=>`<option value="${esc(x[0])}">`).join('')}</datalist>`:`<input ${at} type="${t}" value="${val}" ${t==='number'?'min="0.5" max="80" step="0.5"':''}>`}</label>`};
-  dl.innerHTML=`<form><div class="row sp"><h2>${f.h}</h2><button type="button" class="b" data-x>Close</button></div>${f.p?`<p class="dim">${esc(f.p)}</p>`:''}${f.f.map(inp).join('')}<p class="hot" id="ferr" hidden></p><div class="row"><button class="b k">${esc(f.ok||'Save')}</button>${(f.x||[]).map((x,i)=>`<button type="button" class="b" data-i="${i}">${esc(x[0])}</button>`).join('')}${f.del?'<button type="button" class="b" data-del>Delete</button>':''}</div></form>`;
+  const inp=([n,l,t,rq,op])=>{const at=`id="f-${n}" name="${n}" ${rq?'required':''}`,val=esc(v[n]??'');return`<label for="f-${n}">${esc(l)}${t==='area'||t==='cell'?`<textarea ${at} ${t==='cell'?'rows="1" class="cell"':''}>${val}</textarea>`:t==='select'?`<select ${at}>${optHtml(op,v[n])}</select>`:t==='people'?`<input ${at} list="ppl" value="${val}" autocomplete="off"><datalist id="ppl">${[...new Set(['Me',...(D.projects[v.project||args.project]?.people||[])])].map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`:t==='areas'?`<input ${at} list="ars" value="${val}" autocomplete="off"><datalist id="ars">${areas().filter(x=>x[0]).map(x=>`<option value="${esc(x[0])}">`).join('')}</datalist>`:`<input ${at} type="${t==='took'?'number':t}" value="${val}" ${t==='took'?'min="0.25" max="80" step="0.25"':t==='number'?'min="0.5" max="80" step="0.5"':''}>`}</label>`};
+  dl.innerHTML=`<form><div class="row sp"><h2>${esc(f.h)}</h2><button type="button" class="b" data-x>Close</button></div>${f.p?`<p class="dim">${esc(f.p)}</p>`:''}${f.f.map(inp).join('')}<p class="hot" id="ferr" hidden></p><div class="row"><button class="b k">${esc(f.ok||'Save')}</button>${(f.x||[]).map((x,i)=>`<button type="button" class="b" data-i="${i}">${esc(x[0])}</button>`).join('')}${f.del?'<button type="button" class="b" data-del>Delete</button>':''}</div></form>`;
   const fm=dl.firstChild,close=()=>dl.close();
-  fm.onsubmit=e=>{e.preventDefault();const o={};f.f.forEach(([n])=>o[n]=fm.elements[n].value.trim());const bad=f.f.find(x=>x[3]&&!o[x[0]]),m=bad?bad[1]+' is empty.':f.save(o);if(typeof m==='string'){$('ferr').textContent=m;$('ferr').hidden=false;return}close()};
+  fm.onsubmit=e=>{e.preventDefault();const o={};f.f.forEach(([n])=>o[n]=n==='data'?fm.elements[n].value:fm.elements[n].value.trim());const bad=f.f.find(x=>x[3]&&!o[x[0]]),m=bad?bad[1]+' is empty.':f.save(o);if(typeof m==='string'){$('ferr').textContent=m;$('ferr').hidden=false;return}close()};
   dl.querySelector('[data-x]').onclick=close;dl.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{f.x[b.dataset.i][1]();close()});
   const del=dl.querySelector('[data-del]');if(del)del.onclick=()=>{if(f.onDel)return f.onDel();const[path,old]=f.del;put(path,null,'del');if(path==='projects/'+S.pid)S.pid='';if(path==='tables/'+S.tid)S.tid='';toast('Deleted.',()=>put(path,old,'set'));close()};
   if(!dl.open)dl.showModal();
 }
 /* planning */
-const weekBlocks=day=>Object.entries(D.settings.week?.blocks||{}).filter(([,b])=>!b.gone&&b.day===day).map(([id,b])=>({id,...b}));
+const weekBlocks=day=>Object.entries(D.settings.week?.blocks||{}).filter(([,b])=>live(b)&&b.day===day).map(([id,b])=>({id,...b}));
 const hits=(l,s,e)=>l.filter(b=>b.s<e&&s<b.e),span=(s,e)=>hm(s)+' to '+hm(e);
 const optHtml=(op,val)=>op.map(([k,x,g],i)=>`${g&&g!==op[i-1]?.[2]?`<optgroup label="${esc(g)}">`:!g&&op[i-1]?.[2]?'<optgroup label="Not in an area yet">':''}<option value="${esc(k)}" ${k===(val??'')?'selected':''}>${esc(x)}</option>${(op[i+1]?.[2]||'')!==(g||'')&&(g||op.slice(0,i).some(o=>o[2]))?'</optgroup>':''}`).join('');
-/* hours a project wants in a week: its weekly hours, or else my pending tasks that have hours and are due by then */
-const wants=(p,m)=>{if(+p.hours)return+p.hours;const t0=today(),l=tasks(t=>open(t)&&t.project===p.id&&mine(t)&&+t.hours>0),sum=f=>l.filter(f).reduce((a,t)=>a+ +t.hours,0),loose=sum(t=>!t.due||t.due<t0),before=m>t0?ahead(p.id,add(m,-1))/60-sum(t=>t.due>=t0&&t.due<m):0;return sum(t=>t.due>=t0&&t.due>=m&&t.due<=add(m,6))+Math.max(0,loose-Math.max(0,before))};
 const weekOpts=()=>{const t=monday(today()),l=[0,7,14,21].map(n=>add(t,n));if(S.wk>t&&!l.includes(S.wk))l.push(S.wk);return l.map((m,i)=>[m,(i===0?'This week, ':i===1?'Next week, ':'')+nice(m)+' to '+nice(add(m,6))])};
 const wkShown=()=>S.wk>today()?S.wk:monday(today());
 const dayList=m=>DN.map((n,i)=>({k:i,l:n+' '+pd(add(m,i)).getDate(),off:add(m,i)<today()}));
@@ -395,8 +414,8 @@ function openSlots(c){
   const draw=()=>{const l=c.days(fm);l.forEach(d=>{if(d.off)st.on[d.k]=false});$('s-days').innerHTML=dayChips(l,st.on);fit();const ks=keys();if(st.mode==='own')ks.forEach(k=>st.t[k]??=[...st.same]);
     $('s-rows').innerHTML=!ks.length?'<p class="dim">Choose at least one day.</p>':st.mode==='same'?row('x','Each day',st.same):l.filter(d=>st.on[d.k]).map(d=>row(d.k,d.l,st.t[d.k])).join('');note()};
   fm.oninput=e=>{const t=e.target,x=t.dataset;$('ferr').hidden=true;
-    if(x.s!==undefined||x.e!==undefined){const k=x.s??x.e,r=k==='x'?st.same:st.t[k],len=r[1]-r[0],v=t.value?mh(t.value):null;
-      if(x.s!==undefined){r[0]=v;if(v!=null&&k==='x'&&!st.touch){r[1]=Math.min(1440,v+(len>0?len:60));fit();fm.querySelector('[data-e=x]').value=hm(r[1])}}else{r[1]=v===0?1440:v;st.touch=true}
+    if(x.s!==undefined||x.e!==undefined){const k=x.s??x.e,r=k==='x'?st.same:st.t[k],v=t.value?mh(t.value):null;if(r[0]!=null&&r[1]>r[0])r.len=r[1]-r[0];const len=r.len||60;
+      if(x.s!==undefined){r[0]=v;if(v!=null&&k==='x'&&!st.touch){r[1]=Math.min(1440,v+len);fit();fm.querySelector('[data-e=x]').value=hm(r[1])}}else{r[1]=v===0?1440:v;st.touch=true}
       return note()}
     if(x.day!==undefined){st.on[x.day]=t.checked;draw();fm.querySelector(`[data-day="${x.day}"]`).focus();return}
     if(t.id==='s-mode')st.mode=t.value;c.change?.(t,fm);draw()};
@@ -409,12 +428,12 @@ const clash=l=>l.length?`<p class="hot">Overlaps with ${esc([...new Set(l)].join
 function planSheet(pid){
   if(!projs().length)return toast('Add a project first.');
   const p0=D.projects[pid]?pid:projs()[0].id,m0=wkShown(),val=(fm,n)=>fm.elements[n].value,every=fm=>val(fm,'when')==='every',wk=fm=>every(fm)?m0:val(fm,'when');
-  const left=(id,m)=>{const h=Math.ceil((wants({id,...D.projects[id]},m)*60-planned(id,m))/30)/2;return h>0?h:''};
+  const left=(id,m)=>{const w=+D.projects[id].hours,h=Math.ceil((w?w*60-planned(id,m):lacking(id,m).n)/15)/4;return h>0?h:''};
   const busy=(r,fm)=>every(fm)?weekBlocks(r.k):blocksFor(add(wk(fm),r.k)),hrsIn=fm=>+val(fm,'hours')||0;
   openSlots({h:'Plan a project',ok:'Add to calendar',
-    head:`<label for="p-pr">Project<select id="p-pr" name="project">${optHtml(pOpts(),p0)}</select></label><label for="p-hr">Hours in the week<input id="p-hr" name="hours" type="number" min="0.5" max="80" step="0.5" value="${left(p0,m0)}"></label><label for="p-wh">When<select id="p-wh" name="when">${optHtml([...weekOpts(),['every','Every week']],m0)}</select></label>`,
+    head:`<label for="p-pr">Project<select id="p-pr" name="project">${optHtml(pOpts(),p0)}</select></label><label for="p-hr">Hours in the week<input id="p-hr" name="hours" type="number" min="0.25" max="80" step="0.25" value="${left(p0,m0)}"></label><label for="p-wh">When<select id="p-wh" name="when">${optHtml([...weekOpts(),['every','Every week']],m0)}</select></label>`,
     days:fm=>every(fm)?DN.map((l,k)=>({k,l})):dayList(wk(fm)),hours:hrsIn,
-    change(t,fm){if(t.name==='project')fm.elements.hours.value=left(t.value,wk(fm))},
+    change(t,fm){if(t.name==='hours')fm.dataset.own=1;if(t.name==='project')delete fm.dataset.own;if(t.name==='project'||t.name==='when'&&!fm.dataset.own)fm.elements.hours.value=left(val(fm,'project'),wk(fm))},
     note(rs,fm){const h=hrsIn(fm)*60,g=rs.reduce((a,r)=>a+r.e-r.s,0);return`<p class="num">${hrs(g)} chosen${h?' of '+hrs(h):''}${h>g?`, <span class="hot">${hrs(h-g)} still to place</span>`:''}</p>`+clash(rs.flatMap(r=>hits(busy(r,fm),r.s,r.e).map(b=>b.title+' on '+DN[r.k])))},
     find(ks,fm){let need=hrsIn(fm)*60;if(!need)return'Enter the hours first.';const pick=!ks.length;if(pick)ks=this.days(fm).filter(d=>!d.off).map(d=>d.k);
       const free=k=>{if(!every(fm))return gaps(add(wk(fm),k),540,1260);let s=540;const o=[];for(const b of weekBlocks(k).sort((a,b)=>a.s-b.s)){if(b.s>s)o.push([s,Math.min(b.s,1260)]);s=Math.max(s,b.e)}if(s<1260)o.push([s,1260]);return o};
@@ -428,17 +447,19 @@ function planSheet(pid){
       toast(pname(project)+' is in your calendar.',()=>undo.forEach(u=>put(...u)))}
   });
 }
+const oldAuto=(d,b)=>b.auto&&b.extra&&!b.done&&(d>today()||d===today()&&b.s>nowM());
+const keptMin=(id,m)=>planned(id,m)-DN.reduce((a,_,i)=>a+mins(blocksFor(add(m,i)).filter(b=>b.project===id&&oldAuto(add(m,i),b))),0);
 function autoPlan(m,on,from,to,jobs){
-  const old=(d,b)=>b.auto&&b.extra&&!b.done&&(d>today()||d===today()&&b.s>nowM()),days=DN.map((_,i)=>add(m,i)).filter(d=>d>=today());
-  const gone=days.flatMap(d=>blocksFor(d).filter(b=>old(d,b)).map(b=>({d,id:b.id}))),kept=id=>planned(id,m)-days.flatMap(d=>blocksFor(d).filter(b=>old(d,b)&&b.project===id)).reduce((a,b)=>a+b.e-b.s,0);
+  const old=oldAuto,days=DN.map((_,i)=>add(m,i)).filter(d=>d>=today());
+  const gone=days.flatMap(d=>blocksFor(d).filter(b=>old(d,b)).map(b=>({d,id:b.id})));
   const free=days.filter(d=>on[dow(d)]).map(d=>({d,g:gaps(d,from,to,b=>old(d,b)),n:0,by:{}})),out=[],end=add(m,6);
-  const js=jobs.map(j=>({...j,left:Math.max(0,Math.round(j.h*60-kept(j.id)))})).sort((a,b)=>b.left-a.left);
+  const js=jobs.map(j=>({...j,left:Math.max(0,Math.round(j.h*60-keptMin(j.id,m)))})).sort((a,b)=>b.left-a.left);
   const place=(j,want,upto,task)=>{const max=Math.min(120,want,j.left),min=Math.min(30,max);if(max<=0)return 0;
     const f=free.filter(x=>x.d<=upto&&x.g.some(([a,b])=>b-a>=min)).sort((a,b)=>(a.by[j.id]||0)-(b.by[j.id]||0)||a.n-b.n||a.d.localeCompare(b.d))[0];if(!f)return 0;
     const g=f.g.find(([a,b])=>b-a>=max)||f.g.filter(([a,b])=>b-a>=min).sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0],n=Math.min(max,g[1]-g[0]);
     out.push({d:f.d,s:g[0],e:g[0]+n,project:j.id,task});g[0]+=n;f.n+=n;f.by[j.id]=(f.by[j.id]||0)+n;j.left-=n;return n};
   /* first my dated tasks, earliest due date first and never after it; what is already in the calendar counts */
-  const dated=js.flatMap(j=>{let used=0;return tasks(t=>open(t)&&mine(t)&&t.project===j.id&&+t.hours>0&&t.due&&t.due<=end&&(t.due<today()||t.due>=m)).map(t=>{const by=t.due<today()?end:t.due,h=t.hours*60,have=Math.max(0,Math.min(h,ahead(j.id,by,(d,b)=>d>=m&&old(d,b))-used));used+=have;return{j,t,by,need:h-have}})}).sort((a,b)=>a.t.due.localeCompare(b.t.due)),tight=[];
+  const dated=js.flatMap(j=>{const c=cover(j.id,(d,b)=>d>=m&&d<=end&&old(d,b));return c.ts.filter(t=>t.due&&inWeek(t,m)).map(t=>({j,t,by:t.due<today()?end:t.due,need:c.left[t.id]}))}).sort((a,b)=>a.t.due.localeCompare(b.t.due)),tight=[];
   for(const x of dated){for(let n;x.need>0&&(n=place(x.j,x.need,x.by,x.t));)x.need-=n;if(x.need>0)tight.push({t:x.t,need:x.need,low:x.j.left<=0})}
   for(let go=true;go;){go=false;for(const j of js)if(place(j,j.left,end))go=true}
   /* join sittings that touch */
@@ -448,8 +469,8 @@ function autoPlan(m,on,from,to,jobs){
 function autoSheet(){
   const dl=$('sheet'),m0=wkShown(),on={0:1,1:1,2:1,3:1,4:1,5:1};let plan;S.re=null;
   if(!projs().length)return toast('Add a project first.');
-  dl.innerHTML=`<form><div class="row sp"><h2>Plan my week</h2><button type="button" class="b" data-x>Close</button></div><p class="dim">Enter the hours each project should get. Free time around your classes and other blocks is filled in, and nothing is saved until you press Add to calendar.</p><label for="a-wk">Week<select id="a-wk" name="wk">${optHtml(weekOpts(),m0)}</select></label><fieldset><legend>Days to use</legend><div class="dys" id="a-days"></div></fieldset><div class="slot"><b>Between</b><input type="time" name="from" value="09:00" aria-label="Earliest time"><span>and</span><input type="time" name="to" value="21:00" aria-label="Latest time"></div><fieldset><legend>Hours in the week</legend>${areas().map(([a,l])=>`${a?`<p class="sm dim ar">${esc(a)}</p>`:areas().length>1?'<p class="sm dim ar">Not in an area yet</p>':''}${l.map(p=>`<label class="hrw">${esc(p.name)}<input type="number" min="0" max="80" step="0.5" data-p="${esc(p.id)}" inputmode="decimal"></label>`).join('')}`).join('')}</fieldset><label class="rem"><input type="checkbox" class="ck" name="keep">Use these hours every week</label><section id="a-out" class="stackv" role="status"></section><p class="hot" id="ferr" role="alert" hidden></p><div class="row"><button class="b k">Add to calendar</button></div></form>`;
-  const fm=dl.firstChild,el=fm.elements,hs=[...fm.querySelectorAll('[data-p]')],fill=()=>hs.forEach(i=>i.value=wants({id:i.dataset.p,...D.projects[i.dataset.p]},el.wk.value)||'');
+  dl.innerHTML=`<form><div class="row sp"><h2>Plan my week</h2><button type="button" class="b" data-x>Close</button></div><p class="dim">Enter the hours each project should get. Free time around your classes and other blocks is filled in, and nothing is saved until you press Add to calendar.</p><label for="a-wk">Week<select id="a-wk" name="wk">${optHtml(weekOpts(),m0)}</select></label><fieldset><legend>Days to use</legend><div class="dys" id="a-days"></div></fieldset><div class="slot"><b>Between</b><input type="time" name="from" value="09:00" aria-label="Earliest time"><span>and</span><input type="time" name="to" value="21:00" aria-label="Latest time"></div><fieldset><legend>Hours in the week</legend>${areas().map(([a,l])=>`${a?`<p class="sm dim ar">${esc(a)}</p>`:areas().length>1?'<p class="sm dim ar">Not in an area yet</p>':''}${l.map(p=>`<label class="hrw">${esc(p.name)}<input type="number" min="0" max="80" step="0.25" data-p="${esc(p.id)}" inputmode="decimal"></label>`).join('')}`).join('')}</fieldset><label class="rem"><input type="checkbox" class="ck" name="keep">Use these hours every week</label><section id="a-out" class="stackv" role="status"></section><p class="hot" id="ferr" role="alert" hidden></p><div class="row"><button class="b k">Add to calendar</button></div></form>`;
+  const fm=dl.firstChild,el=fm.elements,hs=[...fm.querySelectorAll('[data-p]')],fill=()=>hs.forEach(i=>{const id=i.dataset.p,m=el.wk.value,w=+D.projects[id]?.hours,l=w?null:lacking(id,m,(d,b)=>d>=m&&d<=add(m,6)&&oldAuto(d,b));i.value=w||l.any&&Math.ceil((keptMin(id,m)+l.n)/15)/4||''});
   const draw=()=>{const l=dayList(el.wk.value),fr=mh(el.from.value||'09:00'),to=mh(el.to.value||'21:00')||1440;$('a-days').innerHTML=dayChips(l,Object.fromEntries(l.map(d=>[d.k,on[d.k]&&!d.off])));
     plan=autoPlan(el.wk.value,on,fr,to,hs.filter(i=>+i.value>0).map(i=>({id:i.dataset.p,h:+i.value})));
     const by=new Map();plan.add.forEach(b=>by.set(b.d,[...(by.get(b.d)||[]),b]));
@@ -458,21 +479,21 @@ function autoSheet(){
   fm.querySelector('[data-x]').onclick=()=>dl.close();
   fm.onsubmit=e=>{e.preventDefault();draw();if(!plan.add.length&&!plan.gone.length){$('ferr').textContent='There is nothing to add yet.';$('ferr').hidden=false;return}
     const ch={},un={};plan.gone.forEach(g=>{(ch[g.d]??={})[g.id]={gone:true};(un[g.d]??={})[g.id]={gone:false}});
-    plan.add.forEach((b,i)=>{const id='a'+uid()+i;(ch[b.d]??={})[id]={title:b.title,s:b.s,e:b.e,kind:'project',project:b.project,auto:true};(un[b.d]??={})[id]={gone:true}});
+    plan.add.forEach((b,i)=>{const id='a'+uid()+i;(ch[b.d]??={})[id]={title:b.title,s:b.s,e:b.e,kind:'project',project:b.project,task:b.task?.id||'',auto:true};(un[b.d]??={})[id]={gone:true}});
     for(const d in ch)put('days/'+d,{extra:ch[d]});
-    if(el.keep.checked)hs.forEach(i=>{const h=+i.value||'';if(h!==(+D.projects[i.dataset.p]?.hours||''))put('projects/'+i.dataset.p,{hours:h})});
-    const m=el.wk.value;S.wk=m===monday(today())?null:m;toast(plan.add.length?plan.add.length+' block'+(plan.add.length===1?'':'s')+' added.':'Automatic blocks removed.',()=>{for(const d in un)put('days/'+d,{extra:un[d]})});dl.close()};
+    const hrsBack=[];if(el.keep.checked)hs.forEach(i=>{const p='projects/'+i.dataset.p,h=+i.value||'',o=+D.projects[i.dataset.p]?.hours||'';if(h!==o){put(p,{hours:h});hrsBack.push([p,{hours:o}])}});
+    const m=el.wk.value;S.wk=m===monday(today())?null:m;toast(plan.add.length?plan.add.length+' block'+(plan.add.length===1?'':'s')+' added.':'Automatic blocks removed.',()=>{for(const d in un)put('days/'+d,{extra:un[d]});hrsBack.forEach(x=>put(...x))});dl.close()};
   fill();draw();if(!dl.open)dl.showModal();
 }
 /* courses and meetings: weekly blocks that carry the same name */
 const SET={course:{h:'Courses',one:'course',kind:'class',ph:'Such as AE717'},meet:{h:'Meetings',one:'meeting',kind:'meeting',ph:'Such as Team meeting'}};
-function courseList(key){const m=new Map();for(const[id,b]of Object.entries(D.settings.week?.blocks||{}))if(b[key]&&(!b.gone||b.gone==='course')){const c=m.get(b[key])||{name:b[key],on:[],off:[]};c[b.gone?'off':'on'].push({id,...b});m.set(b[key],c)}return[...m.values()].map(c=>(c.on.sort((a,b)=>a.day-b.day||a.s-b.s),c)).sort((a,b)=>a.name.localeCompare(b.name))}
+function courseList(key){const m=new Map();for(const[id,b]of Object.entries(D.settings.week?.blocks||{}))if(b[key]&&(live(b)||b.off||b.gone==='course')){const c=m.get(b[key])||{name:b[key],on:[],off:[]};c[live(b)?'on':'off'].push({id,...b});m.set(b[key],c)}return[...m.values()].map(c=>(c.on.sort((a,b)=>a.day-b.day||a.s-b.s),c)).sort((a,b)=>a.name.localeCompare(b.name))}
 function coursesSheet(key){
-  const X=SET[key],dl=$('sheet'),mark=(l,g)=>put('settings/week',{blocks:Object.fromEntries(l.map(b=>[b.id,{gone:g}]))});
+  const X=SET[key],dl=$('sheet'),mark=(l,off)=>put('settings/week',{blocks:Object.fromEntries(l.map(b=>[b.id,off?{until:yest(),off}:{until:'',off,gone:false}]))});
   const draw=()=>{const l=courseList(key),on=l.filter(c=>c.on.length),off=l.filter(c=>!c.on.length);
     dl.innerHTML=`<form><div class="row sp"><h2>${X.h}</h2><button type="button" class="b" data-x>Close</button></div>${on.map(c=>`<div class="crs"><div><b>${esc(c.name)}</b><p class="sm dim num">${c.on.map(b=>DN[b.day]+' '+span(b.s,b.e)).join(', ')}</p></div><div class="row"><button type="button" class="b" data-ed="${esc(c.name)}" aria-label="Edit ${esc(c.name)}">Edit</button><button type="button" class="b" data-rm="${esc(c.name)}" aria-label="Remove ${esc(c.name)}">Remove</button></div></div>`).join('')||`<p class="dim">No ${X.h.toLowerCase()} yet.</p>`}<div><button type="button" class="b k" data-nw>Add ${X.one}</button></div>${off.length?`<h3>Removed</h3>${off.map(c=>`<div class="crs"><b class="dim">${esc(c.name)}</b><button type="button" class="b" data-bk="${esc(c.name)}" aria-label="Put back ${esc(c.name)}">Put back</button></div>`).join('')}`:''}</form>`;
     const f=n=>l.find(c=>c.name===n),fm=dl.firstChild;fm.onsubmit=e=>e.preventDefault();
-    fm.onclick=e=>{const b=e.target.closest('button'),x=b?.dataset;if(!x)return;if('x'in x)dl.close();else if('nw'in x)courseSheet(key);else if(x.ed)courseSheet(key,f(x.ed));else if(x.rm)mark(f(x.rm).on,'course');else if(x.bk)mark(f(x.bk).off,false)}};
+    fm.onclick=e=>{const b=e.target.closest('button'),x=b?.dataset;if(!x)return;if('x'in x)dl.close();else if('nw'in x)courseSheet(key);else if(x.ed)courseSheet(key,f(x.ed));else if(x.rm)mark(f(x.rm).on,true);else if(x.bk)mark(f(x.bk).off,false)}};
   draw();S.re=draw;if(!dl.open)dl.showModal();
 }
 function courseSheet(key,c){
@@ -485,7 +506,7 @@ function courseSheet(key,c){
       if(once(fm)){const m=wk(fm),un=[];rs.forEach(r=>{const id='m'+uid()+r.k,d='days/'+add(m,r.k);put(d,{extra:{[id]:{title:n,s:r.s,e:r.e,kind:X.kind,project:''}}});un.push([d,{extra:{[id]:{gone:true}}}])});S.wk=m===monday(today())?null:m;toast(n+' saved.',()=>un.forEach(u=>put(...u)));return}
       if(n!==c?.name&&courseList(key).some(x=>x.name.toLowerCase()===n.toLowerCase()&&x.name!==c?.name))return'You already have a '+X.one+' called '+n+'. It may be under Removed.';
       const b={},ti=x=>x.title.startsWith(c.name)?n+x.title.slice(c.name.length):x.title;
-      c?.on.forEach(x=>b[x.id]={[key]:n,title:ti(x)});for(const d in first)if(!rs.some(r=>r.k===+d))b[first[d].id]={gone:true};
+      c?.on.forEach(x=>b[x.id]={[key]:n,title:ti(x)});for(const d in first)if(!rs.some(r=>r.k===+d))b[first[d].id]={until:yest()};
       rs.forEach(r=>{const x=first[r.k];if(x)Object.assign(b[x.id],{s:r.s,e:r.e});else b['c'+uid()+r.k]={day:r.k,s:r.s,e:r.e,kind:X.kind,title:n,[key]:n,project:''}});
       put('settings/week',{blocks:b});toast(n+' saved.')}
   });
@@ -510,7 +531,8 @@ view.addEventListener('change',e=>{const t=e.target,x=t.dataset;
   if(x.rs){t.blur();put('tables/'+S.tid,{rows:{[x.rs]:{st:t.value}}});toTasks(S.tid,x.rs,t.value)}
   if(x.gd)put('goals/'+x.gd,{done:t.checked});
 });
-const wt={};view.addEventListener('input',e=>{const k=e.target.dataset.w;if(!k)return;const v=e.target,m=monday(today());clearTimeout(wt[k]);wt[k]=setTimeout(()=>put('weeks/'+m,{[k]:v.value}),700)});
+const wt={};view.addEventListener('input',e=>{const k=e.target.dataset.w;if(!k)return;const v=e.target,m=monday(today());const go=()=>{delete wt[k];put('weeks/'+m,{[k]:v.value})};clearTimeout(wt[k]?.id);wt[k]={go,id:setTimeout(go,700)}});
+addEventListener('pagehide',()=>Object.values(wt).forEach(x=>{clearTimeout(x.id);x.go()}));
 view.addEventListener('focusout',()=>setTimeout(()=>dirty&&render(),900));
 addEventListener('hashchange',()=>{render(1)});
 let last=today();setInterval(()=>{if(last!==today()){last=today();render()}else tick()},20000);document.addEventListener('visibilitychange',()=>document.hidden||tick());
@@ -529,10 +551,14 @@ async function start(h){
 }
 $('rs').onclick=()=>$('rf').click();
 $('bk').onclick=()=>{const docs={};for(const c in D)for(const[id,v]of Object.entries(D[c]))docs[c+'/'+id]=v;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'planner-backup',saved:today(),docs},null,1)],{type:'application/json'}));a.download='planner-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+const okDoc=(p,v)=>{const s=(...k)=>k.every(x=>typeof v[x]==='string'),c=p.split('/')[0],all=(o,...k)=>Object.values(o||{}).every(x=>x&&(x.gone||k.every(i=>typeof x[i]==='string')));return!Array.isArray(v)&&(c==='tasks'||c==='goals'?s('title'):c==='projects'?s('name'):c==='tables'?s('title')&&Array.isArray(v.cols)&&v.cols.length>0:c==='checkins'?s('date','text'):p==='settings/cal'?all(v.exams,'title','date')&&all(v.off,'name','from','to'):true)};
 $('rf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let j;try{j=JSON.parse(await f.text())}catch{}
   const l=/^planner-(backup|additions)$/.test(j?.format)?Object.entries(j.docs||{}).filter(([p,v])=>/^(settings|projects|tasks|goals|days|weeks|checkins|tables)\/[\w-]+$/.test(p)&&v&&typeof v==='object'):[];
   if(!l.length)return toast('That file is not a planner backup.');
-  for(const[p,v]of l)await put(p,v,j.format==='planner-backup'?'set':'');toast((j.format==='planner-backup'?'Restored ':'Added or updated ')+l.length+' items.')};
+  /* a backup puts each document back exactly; an additions file only adds to it */
+  const full=j.format==='planner-backup',good=l.filter(([p,v])=>okDoc(p,full?v:{...D[p.split('/')[0]][p.split('/')[1]],...v}));let n=0;
+  for(const[p,v]of good){const[c,id]=p.split('/');if(full&&D[c][id])put(p,null,'del');if(await put(p,v,full?'set':''))n++}
+  toast(n<good.length?'Only '+n+' of '+good.length+' items could be saved. Try again.':(full?'Restored ':'Added or updated ')+n+' item'+(n===1?'':'s')+(l.length>n?', '+(l.length-n)+' could not be read':'')+'.')};
 if('serviceWorker'in navigator&&isSecureContext&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 start({});
 }

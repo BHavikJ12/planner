@@ -30,7 +30,7 @@
       const $ = i => document.getElementById(i);
       $('login').onsubmit = async e => {
         e.preventDefault(); $('lerr').textContent = '';
-        try { await fb.signIn($('em').value, $('pw').value); done(); }
+        try { await fb.signIn($('em').value, $('pw').value); view.innerHTML = '<p class="dim">Loading your planner…</p>'; done(); }
         catch (x) { $('lerr').textContent = /network/.test(x.code) ? 'No connection. Try again when you are online.' : /credential|password|user|email/.test(x.code) ? 'That email or password is not right.' : 'Sign-in failed (' + x.code + ').'; }
       };
     });

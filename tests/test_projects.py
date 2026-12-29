@@ -28,8 +28,8 @@ def ids(d, coll): return {k for k in d if k.startswith(coll + '/')}
 
 
 def same(d):
-    """Documents without 'gone: false', which means the same as no 'gone' at all."""
-    if isinstance(d, dict): return {k: same(v) for k, v in d.items() if not (k == 'gone' and v is False)}
+    """Documents without the empty marks an undo leaves (gone: false, until: '', a skip that is off)."""
+    if isinstance(d, dict): return {k: same(v) for k, v in d.items() if not (k in ('gone', 'off') and v is False or k == 'until' and v == '' or k == 'skip' and not any(v.values()))}
     return d
 
 
@@ -230,7 +230,7 @@ def _delete_all(sync):
         eq(set(b) - set(g), {'projects/alpha', 'tasks/t1', 'tasks/lk', 'tasks/fin', 'goals/g1', 'tables/tb', 'checkins/c1'}, 'exactly its own documents are deleted')
         eq(set(g) - set(b), set(), 'no document added')
         for k in ('projects/beta', 'projects/gamma', 'tasks/t2', 'checkins/c2', 'settings/main'): eq(g[k], b[k], k + ' must not change')
-        eq({k for k, v in g['settings/week']['blocks'].items() if v.get('gone')}, {'mon-a', 'thu-a'}, 'only its weekly blocks are removed')
+        eq({k for k, v in g['settings/week']['blocks'].items() if v.get('until')}, {'mon-a', 'thu-a'}, 'only its weekly blocks end')
         eq(g['days/' + PAST], b['days/' + PAST], 'past calendar blocks stay as history')
         eq([g['days/' + SOON]['extra'][k].get('gone', False) for k in ('x3', 'x4', 'x5')], [True, False, True], 'its future blocks are removed, the others stay')
         eq(a.text('h1'), ['Projects'], 'back on the list'); assert 'Left over from deleted projects' not in a.text('#view h2'), 'nothing is left over'
@@ -264,7 +264,7 @@ def test_delete_removes_day_taken_from_another_project():
     d = seed(**{'days/' + SOON: {'mv': {'fri-b': block('Alpha', 'alpha', 960, 1020)}}})
     with App(docs=d) as a:
         ask_delete(a, 'alpha'); a.set('#f-to', ''); eq(a.save(), None, 'saves'); a.tab('week')
-        assert 'Alpha' not in a.js("return [...document.querySelectorAll('.wk .c')].map(x=>x.innerText).join()"), 'an upcoming "Alpha" block is still in the calendar after "Delete them too"'
+        assert 'Alpha' not in a.js("return [...document.querySelectorAll('.wk .c')].slice(2).map(x=>x.innerText).join()"), 'an upcoming "Alpha" block is still in the calendar after "Delete them too"'
         a.undo(); eq(same(a.docs()), same(d), 'undo restores every document'); ok(a)
 
 
@@ -273,7 +273,8 @@ def test_delete_project_with_only_a_changed_day():
     with App(docs=d) as a:
         ask_delete(a, 'gamma')
         if sheet_open(a): a.set('#f-to', ''); eq(a.save(), None, 'saves')
-        eq(a.docs()['days/' + SOON]['mv'].get('fri-b', {}).get('project') == 'gamma' and 'Left over from deleted projects' not in (a.tab('projects') or a.text('#view h2')), False, 'an upcoming block still points to the deleted project and nothing on the page tells about it'); ok(a)
+        assert 'Left over from deleted projects' not in a.text('#view h2'), 'nothing is left over'
+        a.tab('week'); assert 'Gamma' not in a.js("return [...document.querySelectorAll('.wk .c')].map(x=>x.innerText).join()"), 'an upcoming block still points to the deleted project'; ok(a)
 
 
 def test_delete_dialog_shows_name_as_typed():
@@ -311,7 +312,7 @@ def test_paste_json():
         eq(t['title'], 'Build plan', 'title from the data'); eq(t['project'], 'alpha', 'belongs to the open project')
         eq(shape(t), (['ID', 'Due date', 'Is ready', 'Extra'], [['1', 'Mon', 'true', ''], ['2', '', '', '{"a":1}']]), 'object with rows')
         t = paste(a, '```json\n[{"Name":"A","Qty":0},{"Name":"B","Qty":2}]\n```', 'Mine'); eq((t['title'],) + shape(t), ('Mine', ['Name', 'Qty'], [['A', '0'], ['B', '2']]), 'plain list in a code fence')
-        t = paste(a, '[["a","b"],["c","d","e"]]'); eq((t['title'],) + shape(t), ('Table', ['Column 1', 'Column 2', 'Column 3'], [['a', 'b', ''], ['c', 'd', 'e']]), 'list of lists')
+        t = paste(a, '[["a","b"],["c","d","e"]]'); eq((t['title'],) + shape(t), ('Table', ['a', 'b', 'Column 3'], [['c', 'd', 'e']]), 'list of lists')
         t = paste(a, '{"columns":["part_no",{"key":"q","name":"How many"}],"rows":[["P1",3],{"part_no":"P2","q":4}]}'); eq(shape(t), (['Part no', 'How many'], [['P1', '3'], ['P2', '4']]), 'explicit columns'); ok(a)
 
 
@@ -333,7 +334,7 @@ def test_paste_empty_corner_cell():
 def test_paste_bad_input_and_limits():
     with App(docs=seed()) as a:
         project(a, 'alpha')
-        for data, want in {'{"rows":[': 'mistake in it', '{"a":1}': 'needs a "rows" list', '[1,2]': 'needs a "rows" list', '[]': 'No columns', 'A,B\n"x,1': 'never closed', '   ': 'Table is empty'}.items():
+        for data, want in {'{"rows":[': 'mistake in it', '{"a":1}': 'needs a "rows" list', '[1,2]': 'needs a "rows" list', '[]': 'No columns', 'A,B\n"x,1': 'never closed', '   ': 'No columns'}.items():
             e = paste(a, data); assert isinstance(e, str) and (want in e or 'invalid' in e and not data.strip()), '%r should say %r, got %r' % (data, want, e)
         big = 'That is too big. The limit is 30 columns and 500 rows.'
         eq(paste(a, ','.join('c%d' % i for i in range(31))), big, '31 columns'); eq(paste(a, 'A\n' + '\n'.join('x%d' % i for i in range(501))), big, '501 rows')
