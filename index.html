@@ -52,6 +52,10 @@ nav>div{display:grid;grid-template-columns:repeat(4,1fr)}nav a{display:grid;plac
 h2+.task{margin-top:10px}.task{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.task .link{line-height:1.35;padding:6px 0}.task.done .link{color:var(--dim);text-decoration:line-through}.task select{padding-inline:8px}
 .add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.bd{border-left:0}.note{white-space:pre-wrap;overflow-wrap:anywhere}
 .goal{display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px;padding:10px 0;border-top:1px solid var(--line)}.goal .link{min-height:0;padding:9px 0 2px}
+/* tables */
+.tw{overflow-x:auto;background:var(--card);border-radius:12px}.tw table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.4}.tw th,.tw td{text-align:left;vertical-align:top;padding:10px 12px;border-top:1px solid var(--line);white-space:pre-wrap;overflow-wrap:break-word}.tw thead th{border-top:0;font-weight:500;color:var(--dim);font-size:14px;white-space:nowrap}.tw .gr th{font-weight:600;font-size:16px;padding-top:20px}.tw .link{min-height:0;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}.tw select{width:112px;padding-inline:8px}.tw .fin td{color:var(--dim)}
+@media(max-width:760px){.tw table,.tw tbody,.tw tr,.tw td,.tw .gr th{display:block}.tw thead{display:none}.tw tr{border-top:1px solid var(--line);padding:10px 14px}.tw tbody:first-of-type tr:first-child{border-top:0}.tw td,.tw .gr th{border:0;padding:4px 0}.tw td{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:baseline}.tw td::before{content:attr(data-l);color:var(--dim);font-size:14px}.tw td.mt:not(:first-child){display:none}.tw .link{min-height:44px;font-weight:600}}
+textarea.cell{min-height:44px;field-sizing:content}
 /* sheet */
 dialog{border:0;border-radius:14px;padding:0;width:min(520px,calc(100vw - 24px));max-height:88vh;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0008}dialog form{display:grid;gap:14px;padding:18px}dialog label{display:grid;gap:5px;font-weight:500;font-size:15px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 8px 6px 16px;display:flex;gap:12px;align-items:center;z-index:9;width:max-content;max-width:calc(100vw - 32px);min-height:48px}#toast[hidden]{display:none}#toast button{min-height:40px;border:0;background:none;font-weight:600;color:inherit;text-decoration:underline}
@@ -70,8 +74,8 @@ const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()
 const today=()=>iso(new Date()),add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)},dow=s=>(pd(s).getDay()+6)%7,monday=s=>add(s,-dow(s));
 const hm=m=>p2(Math.floor(m/60))+':'+p2(m%60),mh=t=>{const[a,b]=String(t).split(':').map(Number);return a*60+b},nowM=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 const nice=s=>{if(!s)return'';const d=pd(s);return DN[dow(s)]+' '+d.getDate()+' '+MN[d.getMonth()]},hrs=m=>(Math.round(m/60*100)/100)+' h',uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const S={date:null,wk:null,pid:'',showDone:false,sheet:null};
-const D={settings:{},projects:{},tasks:{},goals:{},days:{},weeks:{},checkins:{}},seen=new Set();let db=null,err='',stale=false,dirty=false;
+const S={date:null,wk:null,pid:'',tid:'',showDone:false,sheet:null};
+const D={settings:{},projects:{},tasks:{},goals:{},days:{},weeks:{},checkins:{},tables:{}},seen=new Set();let db=null,err='',stale=false,dirty=false;
 const curDate=()=>S.date||today(),tab=()=>{const h=location.hash.slice(1);return['today','week','projects','goals'].includes(h)?h:'today'};
 const vals=o=>Object.entries(o).map(([id,v])=>({id,...v})),projs=()=>vals(D.projects).sort((a,b)=>(a.order||99)-(b.order||99)),areas=()=>{const m=new Map();projs().forEach(p=>{const a=p.area||'';m.set(a,[...(m.get(a)||[]),p])});return[...m].sort((x,y)=>!x[0]-!y[0])},pname=id=>D.projects[id]?.name||({business:'Business research',study:'Studies',all:'All projects'})[id]||'';
 const tasks=f=>vals(D.tasks).filter(f).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')||a.title.localeCompare(b.title)),open=t=>t.status!=='done';
@@ -135,19 +139,55 @@ function vWeek(){
 <section class="panel stackv"><h2>${hrs(dn)} done of ${hrs(tot)} planned</h2><div class="bars">${ks.map(x=>`<div class="bar"><span><span class="sw ${x.k}"></span>${KIND[x.k]}</span><span class="num dim">${hrs(x.d)} of ${hrs(x.p)}</span><div><i class="${x.k}" style="width:${x.p?x.d/x.p*100:0}%"></i></div></div>`).join('')}</div></section>`;
 }
 const lastCk=id=>vals(D.checkins).filter(c=>c.project===id).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+/* tables: rows are kept as a map, so two devices can change different rows */
+const tRows=t=>vals(t.rows||{}).filter(x=>!x.gone).sort((a,b)=>a.o-b.o),tList=l=>l.map(t=>{const rs=tRows(t);return`<button class="pj" data-a="table" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><span class="num sm">${rs.filter(x=>x.st==='done').length} of ${rs.length} done</span></button>`}).join('');
+const byTitle=f=>vals(D.tables).filter(f).sort((a,b)=>a.title.localeCompare(b.title));
+function tGroups(t){
+  const rs=tRows(t),k=t.cols[0]?.k,m=new Map();rs.forEach(x=>{const g=x.c?.[k]||'';m.set(g,[...(m.get(g)||[]),x])});
+  return t.cols.length>1&&m.size<rs.length?{cols:t.cols.slice(1),groups:[...m]}:{cols:t.cols,groups:rs.length?[[null,rs]]:[]};
+}
+function parseTable(s){
+  s=s.trim().replace(/^```\w*\n([\s\S]*?)\n?```$/,'$1').trim();
+  const txt=v=>v==null?'':typeof v==='object'?JSON.stringify(v):String(v).trim();
+  const label=k=>/^id$/i.test(k)?'ID':/^[a-z][a-z0-9]*([A-Z_]|$)/.test(k)&&!/\s/.test(k)?(x=>x[0].toUpperCase()+x.slice(1))(k.replace(/_/g,' ').replace(/([a-z0-9])([A-Z])/g,'$1 $2').toLowerCase()):k;
+  let title='',heads,rows;
+  if(/^[{[]/.test(s)){
+    let j;try{j=JSON.parse(s)}catch(e){return'This looks like JSON, but it has a mistake in it: '+e.message}
+    const l=Array.isArray(j)?j:j.rows;if(!Array.isArray(l)||l.some(x=>!x||typeof x!=='object'))return'The JSON needs a "rows" list.';
+    title=txt(j.title);const cs=Array.isArray(j.columns)?j.columns.map(c=>c&&typeof c==='object'?[c.key??c.name,txt(c.name??c.label??c.key)]:[c,label(txt(c))]):[...new Set(l.flatMap(x=>Array.isArray(x)?x.map((_,i)=>i):Object.keys(x)))].map(k=>[k,typeof k==='number'?'Column '+(k+1):label(k)]);
+    heads=cs.map(c=>c[1]);rows=l.map(x=>cs.map(([k],i)=>txt(Array.isArray(x)?x[i]:x[k])));
+  }else{
+    let g;
+    if(s[0]==='|')g=s.split('\n').filter(x=>x.trim()[0]==='|').map(x=>x.trim().replace(/^\||(?<!\\)\|$/g,'').split(/(?<!\\)\|/).map(c=>c.trim().replace(/\\\|/g,'|'))).filter(x=>!x.every(c=>/^:?-+:?$/.test(c)));
+    else{const d=s.includes('\t')?'\t':',';let c='',q=false,row=[];g=[];
+      for(let i=0;i<s.length;i++){const h=s[i];if(q){if(h==='"'){if(s[i+1]==='"'){c+=h;i++}else q=false}else c+=h}else if(h==='"'&&!c.trim()){c='';q=true}else if(h===d){row.push(c.trim());c=''}else if(h==='\n'){row.push(c.trim());g.push(row);row=[];c=''}else if(h!=='\r')c+=h}
+      if(q)return'A quote mark is opened but never closed.';row.push(c.trim());g.push(row)}
+    g=g.filter(x=>x.some(Boolean));const n=Math.max(0,...g.map(x=>x.length));heads=Array.from({length:n},(_,i)=>g[0]?.[i]||'Column '+(i+1));rows=g.slice(1).map(x=>heads.map((_,i)=>x[i]||''));
+  }
+  if(!heads.length)return'No columns were found.';if(heads.length>30||rows.length>500)return'That is too big. The limit is 30 columns and 500 rows.';
+  return{title,cols:heads.map((n,i)=>({k:'c'+i,n:n||'Column '+(i+1)})),rows:Object.fromEntries(rows.map((x,i)=>['r'+i,{o:i,st:'todo',c:Object.fromEntries(x.map((v,j)=>['c'+j,v]))}]))};
+}
+function vTable(t){
+  const{cols,groups}=tGroups(t),rs=tRows(t),n=cols.length+1,p=D.projects[t.project];
+  return`<div class="row sp"><div><p class="dim">${esc(p?p.name:'No project')}</p><h1>${esc(t.title)}</h1></div><button class="b" id="et" data-a="edittable">Edit table</button></div>
+<div class="row"><button class="b" id="bt" data-a="goproj" data-id="${p?esc(t.project):''}">Back to ${p?esc(p.name):'projects'}</button><button class="b k" id="nr" data-a="newrow">Add row</button><span class="num dim">${rs.filter(x=>x.st==='done').length} of ${rs.length} done</span></div>
+${rs.length?`<div class="tw" tabindex="0" role="region" aria-label="${esc(t.title)}"><table><thead><tr>${cols.map(c=>`<th scope="col">${esc(c.n)}</th>`).join('')}<th scope="col">Status</th></tr></thead>${groups.map(([g,l])=>`<tbody>${g===null?'':`<tr class="gr"><th colspan="${n}" scope="rowgroup">${esc(g||'Other')} <span class="sm dim num">${l.filter(x=>x.st==='done').length} of ${l.length} done</span></th></tr>`}${l.map(x=>{const name=cols.map(c=>x.c?.[c.k]).find(Boolean)||'row';return`<tr class="${x.st==='done'?'fin':''}">${cols.map((c,i)=>`<td data-l="${esc(c.n)}" class="${x.c?.[c.k]?'':'mt'}">${i?esc(x.c?.[c.k]):`<button class="link" data-a="row" data-id="${esc(x.id)}" aria-label="Edit ${esc(name)}">${esc(x.c?.[c.k]||'Edit')}</button>`}</td>`).join('')}<td data-l="Status"><select id="rs-${esc(x.id)}" data-rs="${esc(x.id)}" aria-label="Status of ${esc(name)}">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${k===(x.st||'todo')?'selected':''}>${v}</option>`).join('')}</select></td></tr>`}).join('')}</tbody>`).join('')}</table></div>`:'<p class="dim">No rows yet.</p>'}`;
+}
 function vProjects(){
+  if(D.tables[S.tid])return vTable({id:S.tid,...D.tables[S.tid]});
   const ps=projs(),p=ps.find(x=>x.id===S.pid);
   const chips=`<div class="chips"><button class="b" id="ch-all" data-a="goproj" data-id="" aria-pressed="${!p}">All projects</button>${ps.filter(x=>p&&(x.area||'')===(p.area||'')).map(x=>`<button class="b" id="ch-${esc(x.id)}" data-a="goproj" data-id="${esc(x.id)}" aria-pressed="${x===p}">${esc(x.name)}</button>`).join('')}</div>`;
   if(!p){
     const late=tasks(t=>open(t)&&(t.status==='blocked'||t.due&&t.due<today()));
     return`<div class="row sp"><h1>Projects</h1><button class="b" id="np" data-a="newproj">Add project</button></div>${areas().map(([a,l])=>`<section class="panel"><div class="row sp"><h2>${esc(a||(areas().length>1?'Not in an area yet':'All projects'))}</h2><button class="b" data-a="newproj" data-p="${esc(a)}" aria-label="Add project${a?' to '+esc(a):''}">Add</button></div><div class="pl">${l.map(x=>{const o=tasks(t=>t.project===x.id&&open(t)),bl=o.filter(k=>k.status==='blocked').length,c=lastCk(x.id)[0];return`<button class="pj" data-a="goproj" data-id="${esc(x.id)}"><span><b>${esc(x.name)}</b><span class="sm dim">${esc([x.outcome,c?'Last check-in '+nice(c.date):''].filter(Boolean).join(' · ')||'No outcome written yet')}</span></span><span class="num sm ${o.length?'':'dim'}">${o.length?o.length+' pending':'No tasks'}${bl?`<br><span class="hot">${bl} blocked</span>`:''}</span></button>`}).join('')}</div></section>`).join('')||'<p class="dim">No projects yet.</p>'}
-${late.length?`<section class="panel"><h2>Blocked or overdue</h2>${late.map(t=>taskRow(t,1)).join('')}</section>`:''}`;
+${late.length?`<section class="panel"><h2>Blocked or overdue</h2>${late.map(t=>taskRow(t,1)).join('')}</section>`:''}${(l=>l.length?`<section class="panel"><h2>Tables without a project</h2><div class="pl">${tList(l)}</div></section>`:'')(byTitle(t=>!D.projects[t.project]))}`;
   }
   const ts=tasks(t=>t.project===p.id),names=[...new Set([...(p.people||[]),...ts.filter(open).map(t=>t.person||'Nobody yet')])],shown=t=>S.showDone||open(t),nd=ts.filter(t=>!open(t)).length,cs=lastCk(p.id);
   return`<div class="row sp"><div>${p.area?`<p class="dim">${esc(p.area)}</p>`:''}<h1>${esc(p.name)}</h1></div><button class="b" id="ep" data-a="editproj">Edit project and people</button></div>${chips}
 <p>${p.outcome?esc(p.outcome):'<span class="dim">Write the one outcome this project must reach next, under Edit.</span>'}</p>
 <div class="row"><button class="b k" id="nt" data-a="newtask">Add task</button><button class="b" id="sp" data-a="spread">Split a big job</button><button class="b" id="cu" data-a="copy">Copy plan to send</button>${nd?`<button class="b" id="sd" data-a="showdone">${S.showDone?'Hide':'Show'} ${nd} done</button>`:''}</div>
 <div class="grid">${names.map(n=>{const l=ts.filter(t=>(t.person||'Nobody yet')===n&&shown(t));return`<section class="panel"><div class="row sp"><h2>${esc(n)}</h2><button class="b" data-a="newtask" data-p="${esc(n)}" aria-label="Add task for ${esc(n)}">Add</button></div><div style="margin-top:10px">${l.map(t=>taskRow(t)).join('')||'<p class="dim">No task right now.</p>'}</div></section>`}).join('')||'<p class="dim">Add the people on this project, then give each one a task.</p>'}</div>
+<section class="panel"><div class="row sp"><h2>Tables</h2><button class="b" id="ntb" data-a="newtable">Add table</button></div><div class="pl">${tList(byTitle(t=>t.project===p.id))||'<p class="dim">Paste a plan from Excel, Google Sheets or JSON, then track each row here.</p>'}</div></section>
 <section class="panel stackv"><div class="row sp"><h2>Check-in notes</h2><button class="b" id="nc" data-a="newck">Add note</button></div>${cs.map(c=>`<div><button class="link" data-a="ck" data-id="${esc(c.id)}">${nice(c.date)}</button><p class="note">${esc(c.text)}</p></div>`).join('')||'<p class="dim">After each talk, write what was done, what is stuck and what comes next.</p>'}</section>`;
 }
 function vGoals(){
@@ -183,6 +223,14 @@ const F={
   x:isNew?[]:b.extra?[['Remove',()=>{put('days/'+d,{extra:{[a.id]:{gone:true}}});toast('Block removed.',()=>put('days/'+d,{extra:{[a.id]:{gone:false}}}))}]]:[['Skip '+nice(d),()=>{put('days/'+d,{skip:{[a.id]:true}});toast('Skipped for '+nice(d)+'.',()=>put('days/'+d,{skip:{[a.id]:false}}))}],['Remove every week',()=>{put('settings/week',{blocks:{[a.id]:{gone:true}}});toast('Removed from every week.',()=>put('settings/week',{blocks:{[a.id]:{gone:false}}}))}]]}},
  goal(a){const g=D.goals[a.id]||{title:'',project:'mycar',by:''};return{h:a.id?'Edit goal':'Add goal',v:g,f:[['title','What should be true','area',1],['project','For','select',0,pOpts([['study','Studies'],['business','Business research']])],['by','By','date']],save(v){if(a.id)put('goals/'+a.id,{...v,draft:false});else put('goals/'+uid(),{...v,done:false,draft:false},'set')},del:a.id&&['goals/'+a.id,g]}},
  proj(a){const p=D.projects[a.id]||{name:'',area:a.area||'',outcome:'',people:[],role:'guide'};return{h:a.id?'Edit project':'Add project',v:{...p,people:(p.people||[]).join(', ')},f:[['name','Name','text',1],['area','Area, such as Work or Personal','areas'],['outcome','The one outcome it must reach next','area'],['people','People, separated by commas','text']],save(v){const o={...v,people:v.people.split(',').map(s=>s.trim()).filter(Boolean)};if(a.id)put('projects/'+a.id,o);else{const id=uid();put('projects/'+id,{...o,role:'guide',order:50},'set');S.pid=id}},del:a.id&&['projects/'+a.id,p]}},
+ table(a){const t=D.tables[a.id];return t?{h:'Edit table',v:{...t,cols:t.cols.map(c=>c.n).join('\n')},f:[['title','Title','text',1],['project','Project','select',0,pOpts(D.projects[t.project]?[]:[[t.project,'No project']])],['cols','Columns, one per line','area',1]],
+  save(v){const l=[...new Set(v.cols.split('\n').map(s=>s.trim()).filter(Boolean))],used=new Set(t.cols.filter(c=>l.includes(c.n)).map(c=>c.k));let at=-1,nx=Math.max(-1,...Object.values(t.rows||{}).flatMap(x=>Object.keys(x.c||{})).concat(t.cols.map(c=>c.k)).map(k=>+k.slice(1)))+1;
+   if(l.length>30)return'The limit is 30 columns.';const cols=l.map(n=>{const o=t.cols.findIndex(c=>c.n===n);if(o>=0){at=o;return{k:t.cols[o].k,n}}const nxt=t.cols[at+1];if(nxt&&!used.has(nxt.k)){at++;used.add(nxt.k);return{k:nxt.k,n}}return{k:'c'+nx++,n}});put('tables/'+a.id,{title:v.title,project:v.project,cols});toast('Table saved.',()=>put('tables/'+a.id,{title:t.title,project:t.project,cols:t.cols}))},del:['tables/'+a.id,t]}
+  :{h:'Add table',p:'Copy cells from Excel or Google Sheets and paste them here. JSON, CSV and Markdown tables work too. The first line must be the column names. For an empty table, type only the names, separated by commas.',v:{title:'',data:''},f:[['title','Title (leave empty to use the one in your data)','text'],['data','Table','area',1]],
+  save(v){const x=parseTable(v.data);if(typeof x==='string')return x;const id=uid(),n=Object.keys(x.rows).length;put('tables/'+id,{title:v.title||x.title||'Table',project:a.project,cols:x.cols,rows:x.rows,created:today()},'set');S.tid=id;toast('Added a table with '+n+' row'+(n===1?'':'s')+'.')}}},
+ row(a){const t=D.tables[a.tid],x=t.rows?.[a.id],rs=tRows(t),k0=t.cols[0].k,path='tables/'+a.tid;return{h:x?'Edit row':'Add row',v:x?{...x.c,st:x.st}:{st:'todo',...(tGroups(t).cols.length<t.cols.length?{[k0]:rs.at(-1).c?.[k0]}:{})},f:[...t.cols.map(c=>[c.k,c.n,'cell']),['st','Status','select',0,Object.entries(ST)]],
+  save(v){const{st,...c}=v;if(!Object.values(c).some(Boolean))return'The row is empty.';put(path,{rows:{[a.id||'r'+uid()]:x?{st,c}:{st,c,o:Math.max(-1,...Object.values(t.rows||{}).map(r=>r.o))+1}}})},
+  x:x?[['Delete row',()=>{put(path,{rows:{[a.id]:{gone:true}}});toast('Row deleted.',()=>put(path,{rows:{[a.id]:{gone:false}}}))}]]:[]}},
  ck(a){const c=D.checkins[a.id]||{date:today(),text:''};return{h:a.id?'Edit check-in':'Check-in note',v:c,f:[['date','Date','date',1],['text','Done, stuck, next','area',1]],save(v){if(a.id)put('checkins/'+a.id,v);else put('checkins/'+uid(),{...v,project:a.project},'set')},del:a.id&&['checkins/'+a.id,c]}},
  spread(a){return{h:'Split a big job',p:'It is cut into sittings and placed on this project\'s next blocks, one task per block.',v:{hours:6,person:'Me'},f:[['title','Job, such as Grader for task 2','text',1],['hours','Hours it needs','number',1],['person','Who','people']],
   save(v){let left=Math.round(v.hours*60),out=[];const role=D.projects[a.project]?.role;for(let i=0;i<60&&left>0;i++){const d=add(today(),i);for(const b of blocksFor(d))if(left>0&&b.project===a.project&&b.e-b.s>=30&&!b.done&&(i||b.s>nowM())){const m=Math.min(left,b.e-b.s);left-=m;out.push([d,m])}}
@@ -192,12 +240,12 @@ const F={
 };
 function openSheet(name,args,keep){
   const f=F[name](args),v={...f.v,...keep},dl=$('sheet');S.sheet={name,args};
-  const inp=([n,l,t,rq,op])=>{const at=`id="f-${n}" name="${n}" ${rq?'required':''}`,val=esc(v[n]??'');return`<label for="f-${n}">${esc(l)}${t==='area'?`<textarea ${at}>${val}</textarea>`:t==='select'?`<select ${at}>${op.map(([k,x,g],i)=>`${g&&g!==op[i-1]?.[2]?`<optgroup label="${esc(g)}">`:!g&&op[i-1]?.[2]?'<optgroup label="Not in an area yet">':''}<option value="${esc(k)}" ${k===(v[n]??'')?'selected':''}>${esc(x)}</option>${(op[i+1]?.[2]||'')!==(g||'')&&(g||op.slice(0,i).some(o=>o[2]))?'</optgroup>':''}`).join('')}</select>`:t==='people'?`<input ${at} list="ppl" value="${val}" autocomplete="off"><datalist id="ppl">${[...new Set(['Me',...(D.projects[v.project||args.project]?.people||[])])].map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`:t==='areas'?`<input ${at} list="ars" value="${val}" autocomplete="off"><datalist id="ars">${areas().filter(x=>x[0]).map(x=>`<option value="${esc(x[0])}">`).join('')}</datalist>`:`<input ${at} type="${t}" value="${val}" ${t==='number'?'min="0.5" max="80" step="0.5"':''}>`}</label>`};
+  const inp=([n,l,t,rq,op])=>{const at=`id="f-${n}" name="${n}" ${rq?'required':''}`,val=esc(v[n]??'');return`<label for="f-${n}">${esc(l)}${t==='area'||t==='cell'?`<textarea ${at} ${t==='cell'?'rows="1" class="cell"':''}>${val}</textarea>`:t==='select'?`<select ${at}>${op.map(([k,x,g],i)=>`${g&&g!==op[i-1]?.[2]?`<optgroup label="${esc(g)}">`:!g&&op[i-1]?.[2]?'<optgroup label="Not in an area yet">':''}<option value="${esc(k)}" ${k===(v[n]??'')?'selected':''}>${esc(x)}</option>${(op[i+1]?.[2]||'')!==(g||'')&&(g||op.slice(0,i).some(o=>o[2]))?'</optgroup>':''}`).join('')}</select>`:t==='people'?`<input ${at} list="ppl" value="${val}" autocomplete="off"><datalist id="ppl">${[...new Set(['Me',...(D.projects[v.project||args.project]?.people||[])])].map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`:t==='areas'?`<input ${at} list="ars" value="${val}" autocomplete="off"><datalist id="ars">${areas().filter(x=>x[0]).map(x=>`<option value="${esc(x[0])}">`).join('')}</datalist>`:`<input ${at} type="${t}" value="${val}" ${t==='number'?'min="0.5" max="80" step="0.5"':''}>`}</label>`};
   dl.innerHTML=`<form><div class="row sp"><h2>${f.h}</h2><button type="button" class="b" data-x>Close</button></div>${f.p?`<p class="dim">${esc(f.p)}</p>`:''}${f.f.map(inp).join('')}<p class="hot" id="ferr" hidden></p><div class="row"><button class="b k">Save</button>${(f.x||[]).map((x,i)=>`<button type="button" class="b" data-i="${i}">${esc(x[0])}</button>`).join('')}${f.del?'<button type="button" class="b" data-del>Delete</button>':''}</div></form>`;
   const fm=dl.firstChild,close=()=>dl.close();
   fm.onsubmit=e=>{e.preventDefault();const o={};f.f.forEach(([n])=>o[n]=fm.elements[n].value.trim());const bad=f.f.find(x=>x[3]&&!o[x[0]]),m=bad?bad[1]+' is empty.':f.save(o);if(typeof m==='string'){$('ferr').textContent=m;$('ferr').hidden=false;return}close()};
   dl.querySelector('[data-x]').onclick=close;dl.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{f.x[b.dataset.i][1]();close()});
-  const del=dl.querySelector('[data-del]');if(del)del.onclick=()=>{const[path,old]=f.del;put(path,null,'del');if(path==='projects/'+S.pid)S.pid='';toast('Deleted.',()=>put(path,old,'set'));close()};
+  const del=dl.querySelector('[data-del]');if(del)del.onclick=()=>{const[path,old]=f.del;put(path,null,'del');if(path==='projects/'+S.pid)S.pid='';if(path==='tables/'+S.tid)S.tid='';toast('Deleted.',()=>put(path,old,'set'));close()};
   if(!dl.open)dl.showModal();
 }
 $('sheet').addEventListener('close',()=>{S.sheet=null;render()});
@@ -205,7 +253,8 @@ $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').clos
 
 view.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const{a,id,n,d,p}=b.dataset;
-  ({day(){S.date=+n?add(curDate(),+n):null;if(S.date===today())S.date=null;render(1)},wk(){S.wk=+n?add(S.wk||monday(today()),+n):null;render(1)},goday(){S.date=d===today()?null:d;go('today')},goproj(){S.pid=id;go('projects')},
+  ({day(){S.date=+n?add(curDate(),+n):null;if(S.date===today())S.date=null;render(1)},wk(){S.wk=+n?add(S.wk||monday(today()),+n):null;render(1)},goday(){S.date=d===today()?null:d;go('today')},goproj(){S.pid=id;S.tid='';go('projects')},
+  table(){S.tid=id;render(1);scrollTo(0,0)},newtable(){openSheet('table',{project:S.pid})},edittable(){openSheet('table',{id:S.tid})},row(){openSheet('row',{tid:S.tid,id})},newrow(){openSheet('row',{tid:S.tid})},
   restore(){$('rf').click()},block(){openSheet('block',{id,date:curDate()})},newblock(){openSheet('block',{date:curDate()})},task(){openSheet('task',{id})},newtask(){openSheet('task',{project:S.pid,person:p&&p!=='Nobody yet'?p:(D.projects[S.pid]?.people||[])[0]||'Me'})},goal(){openSheet('goal',{id})},newgoal(){openSheet('goal',{})},editproj(){openSheet('proj',{id:S.pid})},newproj(){openSheet('proj',{area:p})},ck(){openSheet('ck',{id})},newck(){openSheet('ck',{project:S.pid})},spread(){openSheet('spread',{project:S.pid})},showdone(){S.showDone=!S.showDone;render(1)},
   copy(){const t=tasks(t=>t.project===S.pid&&open(t)),by={};t.forEach(x=>(by[x.person||'Nobody yet']??=[]).push(x));const s=pname(S.pid)+', '+nice(today())+'\n'+Object.entries(by).map(([w,l])=>'\n'+w+'\n'+l.map(x=>'- '+x.title+' ['+ST[x.status]+(x.due?', due '+nice(x.due):'')+']').join('\n')).join('\n');if(!t.length)return toast('No pending tasks to copy.');Promise.resolve().then(()=>navigator.clipboard.writeText(s)).then(()=>toast('Copied. Paste it in your group.'),()=>toast('Copying is blocked here.'))}})[a]?.();
 });
@@ -213,6 +262,7 @@ const go=h=>{if(tab()===h)render(1);else location.hash=h;scrollTo(0,0)};
 view.addEventListener('change',e=>{const t=e.target,x=t.dataset;
   if(x.ck)put('days/'+curDate(),{done:{[x.ck]:t.checked}});
   if(x.st){t.blur();put('tasks/'+x.st,{status:t.value,doneAt:t.value==='done'?today():''})}
+  if(x.rs){t.blur();put('tables/'+S.tid,{rows:{[x.rs]:{st:t.value}}})}
   if(x.gd)put('goals/'+x.gd,{done:t.checked});
   if(t.id==='drop'){t.blur();put('settings/main',{drop:t.value})}
 });
@@ -235,7 +285,7 @@ async function start(h){
 $('rs').onclick=()=>$('rf').click();
 $('bk').onclick=()=>{const docs={};for(const c in D)for(const[id,v]of Object.entries(D[c]))docs[c+'/'+id]=v;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'planner-backup',saved:today(),docs},null,1)],{type:'application/json'}));a.download='planner-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $('rf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let j;try{j=JSON.parse(await f.text())}catch{}
-  const l=/^planner-(backup|additions)$/.test(j?.format)?Object.entries(j.docs||{}).filter(([p,v])=>/^(settings|projects|tasks|goals|days|weeks|checkins)\/[\w-]+$/.test(p)&&v&&typeof v==='object'):[];
+  const l=/^planner-(backup|additions)$/.test(j?.format)?Object.entries(j.docs||{}).filter(([p,v])=>/^(settings|projects|tasks|goals|days|weeks|checkins|tables)\/[\w-]+$/.test(p)&&v&&typeof v==='object'):[];
   if(!l.length)return toast('That file is not a planner backup.');
   for(const[p,v]of l)await put(p,v,j.format==='planner-backup'?'set':'');toast((j.format==='planner-backup'?'Restored ':'Added or updated ')+l.length+' items.')};
 if('serviceWorker'in navigator&&isSecureContext&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
