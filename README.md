@@ -1,4 +1,4 @@
-# Semester planner
+# Planner
 
 A static page. No build step, no server, no paid service.
 
@@ -8,10 +8,10 @@ Never commit `planner-data.json` or a downloaded backup. The repository is publi
 
 ## 1. Put it online (GitHub Pages)
 
-1. Create a **public** repository, for example `semester-planner`.
+1. Create a **public** repository, for example `planner`.
 2. Upload everything in this folder to the top level of the repository.
 3. Open Settings > Pages. Under "Deploy from a branch" choose `main` and `/ (root)`, then save.
-4. After a minute or two it is at `https://YOUR-USERNAME.github.io/semester-planner/`.
+4. After a minute or two it is at `https://YOUR-USERNAME.github.io/planner/`.
 5. Open it, press **Restore backup** and choose `planner-data.json`.
 
 At this point it works, but each device keeps its own separate data.

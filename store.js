@@ -26,7 +26,7 @@
     await load('firebase.js');
     const fb = window.firebaseStore(window.FIREBASE_CONFIG, onProblem);
     if (!await fb.user()) await new Promise(done => {
-      view.innerHTML = '<h1>Semester planner</h1><form id="login" class="stackv" style="max-width:380px"><label>Email<input id="em" type="email" autocomplete="username" required></label><label>Password<input id="pw" type="password" autocomplete="current-password" required></label><p id="lerr" class="hot" role="alert"></p><div><button class="b k">Sign in</button></div></form>';
+      view.innerHTML = '<h1>Planner</h1><form id="login" class="stackv" style="max-width:380px"><label>Email<input id="em" type="email" autocomplete="username" required></label><label>Password<input id="pw" type="password" autocomplete="current-password" required></label><p id="lerr" class="hot" role="alert"></p><div><button class="b k">Sign in</button></div></form>';
       const $ = i => document.getElementById(i);
       $('login').onsubmit = async e => {
         e.preventDefault(); $('lerr').textContent = '';
