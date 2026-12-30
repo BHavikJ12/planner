@@ -21,11 +21,12 @@ input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px sol
 </style></head><body>
 <style>
 nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
-nav>div{display:grid;grid-template-columns:repeat(5,1fr)}nav a{display:grid;place-items:center;height:60px;text-decoration:none;color:var(--dim);font-weight:500;border-top:3px solid transparent;margin-top:-1px}nav a[aria-current]{color:var(--ink);border-color:var(--hot)}
-@media(min-width:760px){body{padding-bottom:40px}nav{position:static;border:0;border-bottom:1px solid var(--line)}nav>div{display:flex;gap:28px}nav a{border-top:0;border-bottom:3px solid transparent;margin:0 0 -1px}}
+nav>div{display:grid;grid-template-columns:repeat(5,1fr)}nav a{display:grid;place-items:center;align-content:center;gap:2px;font-size:13px;height:60px;text-decoration:none;color:var(--dim);font-weight:500;border-top:3px solid transparent;margin-top:-1px}nav a[aria-current]{color:var(--ink);border-color:var(--hot)}
+nav svg,.mc i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}nav svg{width:22px;height:22px}@media(max-width:759px){body{padding-bottom:150px}}@media(min-width:760px){nav svg{display:none}nav a{font-size:inherit}body{padding-bottom:40px}nav{position:static;border:0;border-bottom:1px solid var(--line)}nav>div{display:flex;gap:28px}nav a{border-top:0;border-bottom:3px solid transparent;margin:0 0 -1px}}
 #view{padding-block:22px;display:grid;gap:22px}
 </style>
-<nav aria-label="Views"><div><a href="#today">Today</a><a href="#week">Week</a><a href="#projects">Projects</a><a href="#goals">Goals</a><a href="#search">Search</a></div></nav>
+<nav aria-label="Views"><div><a href="#today"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>Today</a><a href="#week"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Week</a><a href="#projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>Projects</a><a href="#goals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h12l-3 4 3 4H6"/></svg>Goals</a><a href="#search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>Search</a></div></nav>
+<button id="fab" aria-label="Add" title="Add (N)" hidden>+</button>
 <div id="tm" hidden></div>
 <main id="view"><p class="dim">Loading your planner…</p></main>
 <style>
@@ -43,7 +44,21 @@ nav>div{display:grid;grid-template-columns:repeat(5,1fr)}nav a{display:grid;plac
 /* week */
 .wk{display:grid;grid-template-columns:34px repeat(7,minmax(0,1fr));gap:3px}.wk .hd{border:0;background:none;padding:4px 0;min-height:44px;line-height:1.2;font-weight:500;font-size:14px}.wk .hd.on{color:var(--hotink)}
 .wk .c{position:relative;height:660px;background:var(--card);border-radius:6px}.wk .c button{position:absolute;left:1px;right:1px;border:0;border-radius:4px;color:#fff;text-align:left;padding:3px 4px;overflow:hidden;font-size:13px;line-height:1.2}.wk .c .class{color:var(--bg)}.wk .c .break,.wk .c .buffer{color:var(--dim)}.wk .c .dn{opacity:.45}
-.wk .h{position:relative;height:660px;font-size:13px;color:var(--dim)}.wk .h span{position:absolute;transform:translateY(-50%)}@media(max-width:700px){.wk .lg{display:none}.wk .c button{padding:3px 2px}}@media(min-width:701px){.wk .sh{display:none}}
+.wk .h{position:relative;height:660px;font-size:13px;color:var(--dim)}.wk .h span{position:absolute;transform:translateY(-50%)}
+.wk .c{user-select:none}.wk .one,.wk .tx,.od,#mr{display:none}.wmore{display:contents}
+@media(max-width:759px){.wk{--z:2}.wk .c,.wk .h{height:1320px}.wk .c:not(.sel){display:none}.wk .c.sel{grid-column:2/-1}.wk .hd{border-radius:8px}.wk .hd.sel{background:var(--ink);color:var(--bg)}.wk .hd.sel span{color:inherit}.wk .c button{font-size:15px;padding:5px 10px}.wk .lg,.wk .tx{display:block}.wk .one{display:block;font-size:13px;line-height:18px;padding:0 10px}.od,#mr{display:block}.wmore{display:none}.wmore.open{display:flex;flex-wrap:wrap;gap:10px;width:100%}}
+@media(min-width:760px){.wk .c button[data-b]{cursor:grab}}
+.project.a0{background:#3f7a26}.project.a1{background:#7a4bc2}.project.a2{background:#9a5b00}.project.a3{background:#0b7a75}.project.a4{background:#a33a6b}.project.a5{background:#4a6572}
+.gh{position:absolute;left:1px;right:1px;z-index:3;border-radius:4px;background:var(--hot);color:#111;font-size:13px;line-height:1.2;padding:3px 4px;overflow:hidden;pointer-events:none;opacity:.92}.dragging{user-select:none}.dragging *{cursor:grabbing!important}
+.tray{display:none}.tt{display:grid;gap:1px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:9px 0;cursor:grab;overflow-wrap:anywhere;touch-action:none}.tt b{font-weight:500;line-height:1.3}.tray p{margin:4px 0 10px}
+.pside{display:none}.pmain{display:grid;gap:22px}
+@media(min-width:1280px){main,nav[aria-label=Views]>div,#tm>div,footer{max-width:1400px}.wkw{display:grid;grid-template-columns:250px minmax(0,1fr);gap:22px;align-items:start}.tray{display:block;max-height:720px;overflow-y:auto}.pwrap{display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px;align-items:start}.pwrap .chips{display:none}.pside{display:grid;gap:2px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;padding:3px;border:0;background:none;z-index:0;inset-inline:auto}.pside h3{margin:14px 0 4px}}
+.pn{display:flex;justify-content:space-between;gap:8px;min-height:40px;align-items:center;padding:6px 12px;border:0;border-radius:8px;background:none;text-align:left}.pn:hover{background:var(--card)}.pn[aria-current]{background:var(--ink);color:var(--bg)}.pn[aria-current] .dim{color:inherit}
+.mo{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.mo>span{padding:0 8px}.mc{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-height:104px;padding:6px 8px;border:0;border-top:3px solid transparent;border-radius:6px;background:var(--card);text-align:left;font-size:13px;line-height:1.25;overflow:hidden}.mc b{font-size:15px;font-weight:500}.mc.out{opacity:.5}.mc.on b{color:var(--hotink);font-weight:600}.mc.hol{border-color:#d92b2b}.mc.rh{border-color:#2f9e44}.mc.ex{border-color:var(--exam)}.mt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mt.due::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--hot);margin-right:5px}.mc i{display:none;gap:3px}.mc u{width:6px;height:6px;border-radius:50%;background:var(--hot)}
+@media(max-width:759px){.mc{min-height:60px;padding:5px;align-items:center}.mo>span{padding:0;text-align:center}.mt{display:none}.mc i{display:flex}}
+#fab{position:fixed;right:max(16px,3vw);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:4;width:56px;height:56px;border:0;border-radius:18px;background:var(--hot);color:#111;font-size:30px;line-height:1;box-shadow:0 3px 12px #0004}#fab[hidden]{display:none}@media(max-width:759px){#tm:not([hidden])~#fab{bottom:calc(134px + env(safe-area-inset-bottom,0px))}}@media(min-width:760px){#fab{bottom:24px}}
+.exp{padding:10px 0 4px}.tmr{padding-bottom:10px}#at{margin-top:6px}.md .stackv{margin-top:6px}.pal{gap:8px!important;padding:12px!important}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#pk-l{max-height:56vh;overflow-y:auto}[role=option]{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:44px;padding:6px 12px;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}[role=option] b{font-weight:500}[role=option]>span:last-child{flex:none}[role=option][aria-selected=true]{background:var(--card);box-shadow:inset 3px 0 var(--hot)}
+@media(pointer:coarse){.sub button,.tk2,.pn{min-height:44px}}
 .bars{display:grid;gap:12px}.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.bar div{grid-column:1/-1;height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar div i{display:block;height:100%}
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}
 /* projects */
@@ -87,7 +102,7 @@ const hm=m=>p2(Math.floor(m/60)%24)+':'+p2(m%60),mh=t=>{const[a,b]=String(t).spl
 const nice=s=>{if(!s)return'';const d=pd(s);return DN[dow(s)]+' '+d.getDate()+' '+MN[d.getMonth()]},hrs=m=>(Math.round(m/60*100)/100)+' h',uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const S={date:null,wk:null,pid:'',tid:'',showDone:false,sheet:null};
 const D={settings:{},projects:{},tasks:{},goals:{},days:{},weeks:{},checkins:{},tables:{}},seen=new Set();let db=null,err='',stale=false,dirty=false;
-const curDate=()=>S.date||today(),tab=()=>{const h=location.hash.slice(1);return['today','week','projects','goals','search','review'].includes(h)?h:'today'};
+const curDate=()=>S.date||today(),tab=()=>{const h=location.hash.slice(1);return['today','week','projects','goals','search','review','wrap'].includes(h)?h:'today'};
 const vals=o=>Object.entries(o).map(([id,v])=>({id,...v})),projs=()=>vals(D.projects).sort((a,b)=>(a.order||99)-(b.order||99)),areas=()=>{const m=new Map();projs().forEach(p=>{const a=p.area||'';m.set(a,[...(m.get(a)||[]),p])});return[...m].sort((x,y)=>!x[0]-!y[0])},pname=id=>D.projects[id]?.name||({business:'Personal research',study:'Studies',all:'All projects'})[id]||'';
 const tasks=f=>vals(D.tasks).filter(f).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')||a.title.localeCompare(b.title)),open=t=>t.status!=='done';
 
@@ -120,7 +135,7 @@ function put(path,data,mode){
   const run=()=>{const r=db.doc(path);return mode==='del'?r.delete():(mode==='set'||!D[c][id])?r.set(data):r.update(data)};
   return q[path]=(q[path]||Promise.resolve()).then(run).then(()=>true,e=>{toast('That did not save. Check your connection and try again.');return false});
 }
-let tt;function toast(m,undo){const t=$('toast');t.innerHTML='<span>'+esc(m)+'</span>'+(undo?'<button>Undo</button>':'');if(undo)t.querySelector('button').onclick=()=>{undo();t.hidden=true};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?7000:4000)}
+let tt;function toast(m,undo,more){const t=$('toast');t.innerHTML='<span>'+esc(m)+'</span>'+(undo?'<button>Undo</button>':'')+(more?'<button data-m>'+esc(more[0])+'</button>':'');if(undo)t.querySelector('button').onclick=()=>{undo();t.hidden=true};t.hidden=false;if(more)t.querySelector('[data-m]').onclick=()=>{t.hidden=true;more[1]()};clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?7000:4000)}
 const clean=o=>{const{id,...r}=o;return r};
 
 /* views */
@@ -135,34 +150,35 @@ const dlRow=(a,id,title,what,d)=>`<div class="task one"><button class="link" dat
 const A=8*60,Z=24*60,pct=m=>Math.max(0,Math.min(100,(m-A)/(Z-A)*100));
 
 function vToday(){
-  const d=curDate(),bs=blocksFor(d),w=bs.filter(work),isT=d===today(),wk=D.weeks[monday(d)]||{},dl=deadlines(),due=dl.filter(x=>x.d<=d),soon=dl.filter(x=>x.d>d),cfg=D.settings.main||{};
+  const d=curDate(),bs=blocksFor(d),w=bs.filter(work),isT=d===today(),wk=D.weeks[monday(d)]||{},cl=blockCls(areaIx()),dl=deadlines(),due=dl.filter(x=>x.d<=d),soon=dl.filter(x=>x.d>d),cfg=D.settings.main||{};
   const top=[1,2,3].map(i=>wk['p'+i]).filter(Boolean),overlap=(b,i)=>bs.slice(0,i).some(x=>x.e>b.s);
   return`<div class="row sp"><h1>${nice(d)}</h1><div class="row"><button class="b sq" id="pd" data-a="day" data-n="-1" aria-label="Previous day">‹</button><button class="b" id="td" data-a="day" data-n="0">Today</button><button class="b sq" id="nd" data-a="day" data-n="1" aria-label="Next day">›</button></div></div>
 ${isT?notes():''}${isT&&dl.length?`<div class="nx" aria-label="Next deadlines">${dl.slice(0,2).map(x=>`<button data-a="${x.a}" data-id="${esc(x.id)}"><b>${esc(x.n)}</b><span class="sm ${x.d<=d?'hot':'dim'}">${esc(inDays(x.d))}</span></button>`).join('')}</div>`:''}${dayOff(d)?`<p><b>${esc(dayOff(d).name)}</b> <span class="dim">${dayOff(d).what==='all'?'Day off, nothing is scheduled.':'No classes.'}</span></p>`:''}${dayDates(d)}
 <section><div class="read" id="now"></div>
-<div class="scale">${[8,10,12,14,16,18,20,22].map(h=>`<span class="tk" style="left:${pct(h*60)}%"></span><span class="t num" style="left:${pct(h*60)}%${h===8?';transform:none':''}">${h}</span>`).join('')}${bs.map(b=>`<button tabindex="-1" class="bk ${esc(b.kind)} ${b.done?'done':''}" style="left:${pct(b.s)}%;width:calc(${pct(b.e)-pct(b.s)}% - 1px)" data-a="block" data-id="${esc(b.id)}" aria-label="${esc(b.title)}"></button>`).join('')}${isT?'<span id="ptr"></span>':''}</div></section>
+<div class="scale">${[8,10,12,14,16,18,20,22].map(h=>`<span class="tk" style="left:${pct(h*60)}%"></span><span class="t num" style="left:${pct(h*60)}%${h===8?';transform:none':''}">${h}</span>`).join('')}${bs.map(b=>`<button tabindex="-1" class="bk ${cl(b)} ${b.done?'done':''}" style="left:${pct(b.s)}%;width:calc(${pct(b.e)-pct(b.s)}% - 1px)" data-a="block" data-id="${esc(b.id)}" aria-label="${esc(b.title)}"></button>`).join('')}${isT?'<span id="ptr"></span>':''}</div></section>
 <div class="cols"><section class="stackv"><div class="row sp"><h2>${hrs(mins(w))} planned, ${hrs(w.reduce((a,b)=>a+spent(b),0))} done</h2><button class="b" id="ab" data-a="newblock">Add block</button></div>
 ${d<(cfg.semStart||'0')?`<p class="dim">Classes and study blocks start ${nice(cfg.semStart)}.</p>`:''}
-<ul class="day">${bs.map((b,i)=>{const ts=b.project&&b.kind!=='break'&&!/forum/i.test(b.title)?tasks(t=>open(t)&&t.project===b.project):[];return`<li id="bl-${esc(b.id)}" class="${b.done?'fin':''} ${b.kind==='break'?'brk':''}"><span class="tm num sm">${hm(b.s)}<br><span class="dim">${hm(b.e)}</span></span><i class="${esc(b.kind)}"></i><div><button class="link" data-a="block" data-id="${esc(b.id)}">${esc(b.title)}${overlap(b,i)?' <span class="hot sm">overlaps</span>':''}</button>${ts.length&&!b.done?`<div class="sub">${ts.slice(0,3).map(t=>`<button data-a="task" data-id="${esc(t.id)}">${esc((t.person&&t.person!=='Me'?t.person+': ':'')+t.title)}</button>`).join('')}${ts.length>3?`<button data-a="goproj" data-id="${esc(b.project)}">${ts.length-3} more in ${esc(pname(b.project))}</button>`:''}</div>`:''}</div>${b.kind==='break'?'<span></span>':`<input type="checkbox" class="ck" id="ck-${esc(b.id)}" data-ck="${esc(b.id)}" aria-label="Done: ${esc(b.title)}" ${b.done?'checked':''}>`}</li>`}).join('')||'<li><span></span><span></span><p>Nothing planned.</p></li>'}</ul></section>
+<ul class="day">${bs.map((b,i)=>{const ts=b.project&&b.kind!=='break'&&!/forum/i.test(b.title)?tasks(t=>open(t)&&t.project===b.project):[];return`<li id="bl-${esc(b.id)}" class="${b.done?'fin':''} ${b.kind==='break'?'brk':''}"><span class="tm num sm">${hm(b.s)}<br><span class="dim">${hm(b.e)}</span></span><i class="${cl(b)}"></i><div><button class="link" data-a="block" data-id="${esc(b.id)}">${esc(b.title)}${overlap(b,i)?' <span class="hot sm">overlaps</span>':''}</button>${ts.length&&!b.done?`<div class="sub">${ts.slice(0,3).map(t=>`<button data-a="task" data-id="${esc(t.id)}">${esc((t.person&&t.person!=='Me'?t.person+': ':'')+t.title)}</button>`).join('')}${ts.length>3?`<button data-a="goproj" data-id="${esc(b.project)}">${ts.length-3} more in ${esc(pname(b.project))}</button>`:''}</div>`:''}</div>${b.kind==='break'?'<span></span>':`<input type="checkbox" class="ck" id="ck-${esc(b.id)}" data-ck="${esc(b.id)}" aria-label="Done: ${esc(b.title)}" ${b.done?'checked':''}>`}</li>`}).join('')||'<li><span></span><span></span><p>Nothing planned.</p></li>'}</ul></section>
 <aside class="stackv"><div class="panel stackv"><h2>This week's three</h2>${top.length?top.map(t=>`<p>${esc(t)}</p>`).join(''):'<p class="dim">Not chosen yet.</p>'}<a href="#goals" class="hot">${top.length?'Change':'Choose three'}</a></div>
-${isT?missedPanel():''}<div class="panel"><h2>Due by ${isT?'today':nice(d)}</h2>${due.length?due.map(x=>x.h).join(''):'<p class="dim" style="margin-top:8px">Nothing is due.</p>'}</div>
+${isT?missedPanel()+examPanel():''}<div class="panel"><h2>Due by ${isT?'today':nice(d)}</h2>${due.length?due.map(x=>x.h).join(''):'<p class="dim" style="margin-top:8px">Nothing is due.</p>'}</div>
 <div class="panel"><h2>Coming up</h2>${soon.length?(S.allDue?soon:soon.slice(0,6)).map(x=>x.h).join(''):'<p class="dim" style="margin-top:8px">No deadlines ahead. Tasks, projects and goals with a date show here.</p>'}${soon.length>6?`<button class="b" id="ad" data-a="alldue" style="margin-top:10px">${S.allDue?'Show fewer':'Show '+(soon.length-6)+' more'}</button>`:''}</div></aside></div>`;
 }
 function tick(){
   const el=$('now');if(!el)return;const d=curDate(),bs=blocksFor(d),n=nowM();document.querySelectorAll('.day li.now').forEach(e=>e.classList.remove('now'));
   if(d!==today()){const f=bs.find(work);el.innerHTML=f?`<span class="dim">Starts ${hm(f.s)}</span><span class="big">${esc(f.title)}</span>`:'<span class="big">Free day</span>';return}
   const c=bs.find(b=>b.s<=n&&n<b.e),x=bs.find(b=>b.s>n);
-  el.innerHTML=`<span class="dim num">Now, ${hm(n)}</span><span class="big">${esc(c?c.title:x?'Free until '+hm(x.s):'Done for the day')}</span><span class="dim num">${c?`Until ${hm(c.e)}, ${c.e-n} min left. `:''}${x?`Next at ${hm(x.s)}: ${esc(x.title)}`:''}</span>${c&&work(c)&&!c.done&&!(running()?.id===c.id&&running().d===d)?`<div style="margin-top:6px"><button class="b" id="ts" data-a="tstart" data-d="${d}" data-id="${esc(c.id)}">Start timer</button></div>`:''}`;
+  el.innerHTML=`<span class="dim num">Now, ${hm(n)}</span><span class="big">${esc(c?c.title:x?'Free until '+hm(x.s):bs.some(work)?'Done for the day':'Nothing planned')}</span><span class="dim num">${c?`Until ${hm(c.e)}, ${c.e-n} min left. `:''}${x?`Next at ${hm(x.s)}: ${esc(x.title)}`:''}</span>${c&&work(c)&&!c.done&&!(running()?.id===c.id&&running().d===d)?`<div style="margin-top:6px"><button class="b" id="ts" data-a="tstart" data-d="${d}" data-id="${esc(c.id)}">Start timer</button></div>`:''}${bs.some(work)?'':'<div style="margin-top:6px"><button class="b k" id="pe" data-a="auto">Plan my week</button></div>'}`;
   if(c)$('bl-'+c.id)?.classList.add('now');const p=$('ptr');if(p){p.style.left=pct(n)+'%';p.hidden=n<A||n>Z}
 }
 function vWeek(){
-  const m=S.wk||monday(today()),days=DN.map((_,i)=>add(m,i)),all=days.map(blocksFor),flat=all.flat(),cfg=D.settings.main||{},H=660,a=8*60,z=24*60,y=t=>(t-a)/(z-a)*H;
-  const ks=Object.keys(KIND).filter(k=>k!=='break'&&k!=='buffer').map(k=>{const l=flat.filter(b=>b.kind===k);return{k,p:mins(l),d:l.reduce((a,b)=>a+spent(b),0)}}).filter(x=>x.p);
+  if(S.month)return vMonth();
+  const m=S.wk||monday(today()),days=DN.map((_,i)=>add(m,i)),all=days.map(blocksFor),flat=all.flat(),cfg=D.settings.main||{},H=660,a=8*60,z=24*60,y=t=>(t-a)/(z-a)*H,ix=areaIx(),cl=blockCls(ix),sel=wdIx(m),px=v=>`calc(${Math.round(v*10)/10}px*var(--z,1))`;
+  const ks=Object.keys(KIND).filter(k=>k!=='break'&&k!=='buffer').flatMap(k=>k==='project'?[...areas().filter(x=>x[0]).map(([a],i)=>({k:'project a'+i%6,n:a,f:b=>b.kind===k&&D.projects[b.project]?.area===a})),{k,n:KIND[k],f:b=>b.kind===k&&ix(b.project)<0}]:[{k,n:KIND[k],f:b=>b.kind===k}]).map(({k,n,f})=>{const l=flat.filter(f);return{k,n,p:mins(l),d:l.reduce((a,b)=>a+spent(b),0)}}).filter(x=>x.p);
   const tot=ks.reduce((t,x)=>t+x.p,0),dn=ks.reduce((t,x)=>t+x.d,0);
   return`<div class="row sp"><h1>${pd(m).getDate()} ${MN[pd(m).getMonth()]} to ${pd(days[6]).getDate()} ${MN[pd(days[6]).getMonth()]}</h1><div class="row"><button class="b sq" id="pw" data-a="wk" data-n="-7" aria-label="Previous week">‹</button><button class="b" id="tw" data-a="wk" data-n="0">This week</button><button class="b sq" id="nw" data-a="wk" data-n="7" aria-label="Next week">›</button></div></div>
-<div class="row"><button class="b k" id="pa" data-a="auto">Plan my week</button><button class="b" id="pp" data-a="plan">Plan a project</button><button class="b" id="cr" data-a="courses">Courses</button><button class="b" id="mt" data-a="meets">Meetings</button><button class="b" id="sm" data-a="cal">Semester</button><button class="b" id="gc" data-a="gcal">Google Calendar</button><button class="b" id="rv" data-a="review">Weekly review</button></div>
-${weekDates(m)}<section class="wk"><span></span>${days.map((d,i)=>`<button class="hd ${d===today()?'on':''}" data-a="goday" data-d="${d}">${DN[i]}<br>${pd(d).getDate()}${(c=>c?`<br><span class="sm t-${c[0]}">${c[1]}</span>`:'')(dayOff(d)?['hol','Off']:examOn(d)?['ex','Exam']:calItems('off').some(o=>o.from<=d&&d<=o.to)?['rh','RH']:null)}</button>`).join('')}<div class="h num">${[9,11,13,15,17,19,21].map(h=>`<span style="top:${y(h*60)}px">${h}</span>`).join('')}</div>${all.map((bs,i)=>`<div class="c">${bs.map(b=>`<button class="${esc(b.kind)} ${b.done?'dn':''}" style="top:${y(Math.max(a,b.s))}px;height:${Math.max(6,y(Math.min(z,b.e))-y(Math.max(a,b.s))-2)}px;${b.e-b.s<30?'padding:0;':''}" data-a="goday" data-d="${days[i]}" aria-label="${esc(DN[i]+' '+hm(b.s)+' '+b.title)}">${b.e-b.s<30?'':`<span class="lg">${esc(b.title)}</span>${b.course&&b.kind==='class'?`<span class="sh">${esc(b.course.replace(/^([A-Z]+)/,'$1 '))}</span>`:''}`}</button>`).join('')}</div>`).join('')}</section>
-<section class="panel stackv"><h2>${hrs(dn)} done of ${hrs(tot)} planned</h2><div class="bars">${ks.map(x=>`<div class="bar"><span><span class="sw ${x.k}"></span>${KIND[x.k]}</span><span class="num dim">${hrs(x.d)} of ${hrs(x.p)}</span><div><i class="${x.k}" style="width:${x.p?x.d/x.p*100:0}%"></i></div></div>`).join('')}</div></section>${summary(m)}<section class="panel"><h2>Give a project time</h2><p class="dim">Tap a project, then choose its hours, days and times.</p>${areas().map(([a,l])=>`${a||areas().length>1?`<h3 class="ar">${esc(a||'Not in an area yet')}</h3>`:''}<div class="pl">${l.map(p=>`<button class="pj" data-a="plan" data-id="${esc(p.id)}"><b>${esc(p.name)}</b><span class="num sm">${p.hours?need(p,m):`<span class="dim">${hrs(planned(p.id,m))}</span>`}</span></button>`).join('')}</div>`).join('')}</section>`;
+<div class="row"><button class="b k" id="pa" data-a="auto">Plan my week</button><button class="b" id="vm" data-a="mon" data-n="0">Month</button><button class="b" id="mr" data-a="more" aria-expanded="${!!S.more}">${S.more?'Less':'More'}</button><div class="wmore ${S.more?'open':''}"><button class="b" id="pp" data-a="plan">Plan a project</button><button class="b" id="cr" data-a="courses">Courses</button><button class="b" id="mt" data-a="meets">Meetings</button><button class="b" id="sm" data-a="cal">Semester</button><button class="b" id="gc" data-a="gcal">Google Calendar</button><button class="b" id="rv" data-a="review">Weekly review</button></div></div>
+${weekDates(m)}<div class="wkw">${tray()}<section class="wk"><span></span>${days.map((d,i)=>`<button class="hd ${d===today()?'on':''} ${i===sel?'sel':''}" data-i="${i}" data-a="goday" data-d="${d}">${DN[i]}<br>${pd(d).getDate()}${(c=>c?`<br><span class="sm t-${c[0]}">${c[1]}</span>`:'')(dayOff(d)?['hol','Off']:examOn(d)?['ex','Exam']:calItems('off').some(o=>o.from<=d&&d<=o.to)?['rh','RH']:null)}</button>`).join('')}<div class="h num">${[9,11,13,15,17,19,21].map(h=>`<span style="top:${px(y(h*60))}">${h}</span>`).join('')}</div>${all.map((bs,i)=>`<div class="c ${i===sel?'sel':''}" data-d="${days[i]}">${bs.map(b=>`<button data-b="${esc(b.id)}" class="${cl(b)} ${b.done?'dn':''}" style="top:${px(y(Math.max(a,b.s)))};height:${px(Math.max(6,y(Math.min(z,b.e))-y(Math.max(a,b.s))-2))};${b.e-b.s<30?'padding:0;':''}" data-a="goday" data-d="${days[i]}" aria-label="${esc(DN[i]+' '+hm(b.s)+' '+b.title)}">${b.e-b.s<30?`<span class="one">${esc(b.title)}</span>`:`<span class="lg">${esc(b.title)}</span><span class="tx num">${span(b.s,b.e)}</span>`}</button>`).join('')}</div>`).join('')}</section></div><div class="od"><button class="b" id="od" data-a="goday" data-d="${days[sel]}">Open ${nice(days[sel])}</button></div>
+<section class="panel stackv"><h2>${hrs(dn)} done of ${hrs(tot)} planned</h2><div class="bars">${ks.map(x=>`<div class="bar"><span><span class="sw ${x.k}"></span>${esc(x.n)}</span><span class="num dim">${hrs(x.d)} of ${hrs(x.p)}</span><div><i class="${x.k}" style="width:${x.p?x.d/x.p*100:0}%"></i></div></div>`).join('')}</div></section>${summary(m)}<section class="panel"><h2>Give a project time</h2><p class="dim">Tap a project, then choose its hours, days and times.</p>${areas().map(([a,l])=>`${a||areas().length>1?`<h3 class="ar">${areaSw(a)}${esc(a||'Not in an area yet')}</h3>`:''}<div class="pl">${l.map(p=>`<button class="pj" data-a="plan" data-id="${esc(p.id)}"><b>${esc(p.name)}</b><span class="num sm">${p.hours?need(p,m):`<span class="dim">${hrs(planned(p.id,m))}</span>`}</span></button>`).join('')}</div>`).join('')}</section>`;
 }
 const lastCk=id=>vals(D.checkins).filter(c=>c.project===id).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
 /* several saves with one Undo */
@@ -320,17 +336,18 @@ function vProjects(){
   const chips=`<div class="chips"><button class="b" id="ch-all" data-a="goproj" data-id="" aria-pressed="${!p}">All projects</button>${ps.filter(x=>p&&(x.area||'')===(p.area||'')).map(x=>`<button class="b" id="ch-${esc(x.id)}" data-a="goproj" data-id="${esc(x.id)}" aria-pressed="${x===p}">${esc(x.name)}</button>`).join('')}</div>`;
   if(!p){
     const late=tasks(t=>open(t)&&(t.status==='blocked'||t.due&&t.due<today()));
-    return`<div class="row sp"><h1>Projects</h1><button class="b" id="np" data-a="newproj">Add project</button></div>${areas().map(([a,l])=>`<section class="panel"><div class="row sp"><h2>${esc(a||(areas().length>1?'Not in an area yet':'All projects'))}</h2><button class="b" data-a="newproj" data-p="${esc(a)}" aria-label="Add project${a?' to '+esc(a):''}">Add</button></div><div class="pl">${l.map(x=>{const o=tasks(t=>t.project===x.id&&open(t)),bl=o.filter(k=>k.status==='blocked').length,c=lastCk(x.id)[0];return`<button class="pj" data-a="goproj" data-id="${esc(x.id)}"><span><b>${esc(x.name)}</b><span class="sm dim">${esc([x.deadline?'Deadline '+nice(x.deadline):'',x.outcome,c?'Last check-in '+nice(c.date):''].filter(Boolean).join(' · ')||'No outcome written yet')}</span></span><span class="num sm ${o.length?'':'dim'}">${o.length?o.length+' pending':'No tasks'}${bl?`<br><span class="hot">${bl} blocked</span>`:''}${x.hours?'<br>'+need(x,monday(today())):''}</span></button>`}).join('')}</div></section>`).join('')||'<p class="dim">No projects yet.</p>'}
+    return`<div class="row sp"><h1>Projects</h1><button class="b" id="np" data-a="newproj">Add project</button></div>${areas().map(([a,l])=>`<section class="panel"><div class="row sp"><h2>${areaSw(a)}${esc(a||(areas().length>1?'Not in an area yet':'All projects'))}</h2><button class="b" data-a="newproj" data-p="${esc(a)}" aria-label="Add project${a?' to '+esc(a):''}">Add</button></div><div class="pl">${l.map(x=>{const o=tasks(t=>t.project===x.id&&open(t)),bl=o.filter(k=>k.status==='blocked').length,c=lastCk(x.id)[0];return`<button class="pj" data-a="goproj" data-id="${esc(x.id)}"><span><b>${esc(x.name)}</b><span class="sm dim">${esc([x.deadline?'Deadline '+nice(x.deadline):'',x.outcome,c?'Last check-in '+nice(c.date):''].filter(Boolean).join(' · ')||'No outcome written yet')}</span></span><span class="num sm ${o.length?'':'dim'}">${o.length?o.length+' pending':'No tasks'}${bl?`<br><span class="hot">${bl} blocked</span>`:''}${x.hours?'<br>'+need(x,monday(today())):''}</span></button>`}).join('')}</div></section>`).join('')||'<p class="dim">No projects yet.</p>'}
 ${late.length?`<section class="panel"><h2>Blocked or overdue</h2>${late.map(t=>taskRow(t,1)).join('')}</section>`:''}${(l=>l.length?`<section class="panel"><h2>Left over from deleted projects</h2><div class="pl">${l.map(i=>{const o=owned(i);return`<button class="pj" data-a="clean" data-id="${esc(i)}"><span><b>${esc((o.tasks[0]||o.week[0]||o.goals[0]||o.extra[0]||o.mv[0]||{}).title||'Notes')}</b><span class="sm dim">${esc(ownedText(o))}</span></span><span class="sm">Move or delete</span></button>`}).join('')}</div></section>`:'')(leftovers())}${(l=>l.length?`<section class="panel"><h2>Tables without a project</h2><div class="pl">${tList(l)}</div></section>`:'')(byTitle(t=>!D.projects[t.project]))}`;
   }
   const ts=tasks(t=>t.project===p.id),names=[...new Set([...(p.people||[]),...ts.filter(open).map(t=>t.person||'Nobody yet')])],shown=t=>S.showDone||open(t),nd=ts.filter(t=>!open(t)).length,cs=lastCk(p.id);
-  return`<div class="row sp"><div>${p.area?`<p class="dim">${esc(p.area)}</p>`:''}<h1>${esc(p.name)}</h1></div><button class="b" id="ep" data-a="editproj">Edit project and people</button></div>${chips}
+  const side=`<nav class="pside" aria-label="Projects"><button class="b" data-a="goproj" data-id="">All projects</button>${areas().map(([a,l])=>`<h3>${areaSw(a)}${esc(a||'Not in an area yet')}</h3>${l.map(x=>{const n=tasks(t=>t.project===x.id&&open(t)).length;return`<button class="pn" data-a="goproj" data-id="${esc(x.id)}" ${x.id===p.id?'aria-current="true"':''}><span>${esc(x.name)}</span><span class="sm dim num">${n||''}</span></button>`}).join('')}`).join('')}</nav>`;
+  return`<div class="pwrap">${side}<div class="pmain"><div class="row sp"><div>${p.area?`<p class="dim">${esc(p.area)}</p>`:''}<h1>${esc(p.name)}</h1></div><button class="b" id="ep" data-a="editproj">Edit project and people</button></div>${chips}
 <p>${p.outcome?esc(p.outcome):'<span class="dim">Write the one outcome this project must reach next, under Edit.</span>'}</p>${p.deadline?`<p class="${p.deadline<today()?'hot':''}">Deadline ${nice(p.deadline)} (${inDays(p.deadline)})</p>`:''}${p.hours?`<p class="num">This week's calendar has ${need(p,monday(today()))} needed.</p>`:''}
 ${(h=>h?`<p class="num">Pending tasks need ${hrs(h*60)} in total.</p>`:'')(ts.filter(open).reduce((a,t)=>a+(+t.hours||0),0))}
 <div class="row"><button class="b k" id="nt" data-a="newtask">Add task</button><button class="b" id="pl" data-a="plan" data-id="${esc(p.id)}">Plan time</button><button class="b" id="sp" data-a="spread">Split a big job</button><button class="b" id="cu" data-a="copy">Copy plan to send</button>${nd?`<button class="b" id="sd" data-a="showdone">${S.showDone?'Hide':'Show'} ${nd} done</button>`:''}</div>
 <div class="grid">${names.map(n=>{const l=ts.filter(t=>(t.person||'Nobody yet')===n&&shown(t));return`<section class="panel"><div class="row sp"><h2>${esc(n)}</h2><button class="b" data-a="newtask" data-p="${esc(n)}" aria-label="Add task for ${esc(n)}">Add</button></div><div style="margin-top:10px">${l.map(t=>taskRow(t)).join('')||'<p class="dim">No task right now.</p>'}</div></section>`}).join('')||'<p class="dim">Add the people on this project, then give each one a task.</p>'}</div>
 <section class="panel"><div class="row sp"><h2>Tables</h2><button class="b" id="ntb" data-a="newtable">Add table</button></div><div class="pl">${tList(byTitle(t=>t.project===p.id))||'<p class="dim">Paste a plan from Excel, Google Sheets or JSON, then track each row here.</p>'}</div></section>
-<section class="panel stackv"><div class="row sp"><h2>Check-in notes</h2><button class="b" id="nc" data-a="newck">Add note</button></div>${cs.map(c=>`<div><button class="link" data-a="ck" data-id="${esc(c.id)}">${nice(c.date)}</button><p class="note">${esc(c.text)}</p></div>`).join('')||'<p class="dim">After each talk, write what was done, what is stuck and what comes next.</p>'}</section>`;
+<section class="panel stackv"><div class="row sp"><h2>Check-in notes</h2><button class="b" id="nc" data-a="newck">Add note</button></div>${cs.map(c=>`<div><button class="link" data-a="ck" data-id="${esc(c.id)}">${nice(c.date)}</button><p class="note">${esc(c.text)}</p></div>`).join('')||'<p class="dim">After each talk, write what was done, what is stuck and what comes next.</p>'}</section></div></div>`;
 }
 function vGoals(){
   const m=monday(today()),w=D.weeks[m]||{},gs=vals(D.goals).sort((a,b)=>a.done-b.done||(a.by||'9').localeCompare(b.by||'9')||(a.order||0)-(b.order||0)),prev=D.weeks[add(m,-7)];
@@ -345,10 +362,11 @@ function render(force){
   if(!force&&view.contains(a)&&/^(TEXTAREA|SELECT)$/.test(a.tagName)||!force&&view.contains(a)&&a.tagName==='INPUT'&&a.type!=='checkbox'){dirty=true;return}
   if(view.querySelector('#login'))return;
   dirty=false;document.querySelectorAll('nav a').forEach(n=>n.hash==='#'+tab()?n.setAttribute('aria-current','page'):n.removeAttribute('aria-current'));
-  if(err){view.innerHTML='<h1>Planner</h1><p>'+esc(err)+'</p>';return}
+  $('fab').hidden=true;if(err){view.innerHTML='<h1>Planner</h1><p>'+esc(err)+'</p>';return}
   if(!['settings','days','projects','tasks'].every(k=>seen.has(k))){view.innerHTML='<p class="dim">'+(stale?'Your plan can\'t be reached yet. It will appear when the connection is back.':'Loading your planner…')+'</p>';return}
+  $('fab').hidden=!D.settings.week;if(!S.icon){S.icon=1;fromIcon()}
   const id=a?.id,ch=view.querySelector('.chips')?.scrollLeft;
-  view.innerHTML=(stale?'<p class="hot">Offline. Changes are kept here and sent when you are back online.</p>':'')+(D.settings.week?'':'<section class="panel stackv"><h2>Bring in your plan</h2><p>Choose planner-data.json, or any backup you downloaded.</p><div><button class="b k" data-a="restore">Choose file</button></div></section>')+({today:vToday,week:vWeek,projects:vProjects,goals:vGoals,search:vSearch,review:vReview})[tab()]();
+  view.innerHTML=(stale?'<p class="hot">Offline. Changes are kept here and sent when you are back online.</p>':'')+(D.settings.week?'':'<section class="panel stackv"><h2>Bring in your plan</h2><p>Choose planner-data.json, or any backup you downloaded.</p><div><button class="b k" data-a="restore">Choose file</button></div></section>')+({today:vToday,week:vWeek,projects:vProjects,goals:vGoals,search:vSearch,review:vReview,wrap:vWrap})[tab()]();
   if(ch&&view.querySelector('.chips'))view.querySelector('.chips').scrollLeft=ch;tick();S.re?.();timerBar();tabMark(deadlines().filter(x=>x.d<=today()).length);if(id&&$(id)&&view.contains($(id)))$(id).focus({preventScroll:true});
 }
 
@@ -389,6 +407,7 @@ const reviewOf=()=>{const t=today(),m=monday(t),w=dow(t)>=5?m:add(m,-7);return w
 function notes(){
   const l=[],m=reviewOf();
   if([5,6,0].includes(dow(today()))&&m<=add(today(),-5)&&!D.weeks[m]?.reviewed)l.push('<div class="nt"><p><b>Time to review your week</b><br><span class="sm dim">See what was missed, then plan the next one.</span></p><button class="b k" data-a="review">Start review</button></div>');
+  if(nowM()>=1200&&!D.days[today()]?.wrapped&&(blocksFor(today()).some(work)||dayTasks().length))l.push('<div class="nt"><p><b>Wrap up the day</b><br><span class="sm dim">Tick off what is done and move the rest.</span></p><button class="b k" data-a="wrap">Start</button></div>');
   if(backupDue())l.push('<div class="nt"><p><b>Time for a backup</b><br><span class="sm dim">'+(D.settings.main.backup?'The last one was on '+nice(D.settings.main.backup)+'.':'You have not made one here yet.')+'</span></p><div class="row"><button class="b" data-a="later">Later</button><button class="b k" data-a="backup">Download backup</button></div></div>');
   return l.join('');
 }
@@ -482,14 +501,157 @@ function gcalSheet(){
   if(cid)loadGis().then(()=>{ready=true;if(S.re===draw)draw()},()=>{const p=document.createElement('p');p.className='hot';p.textContent='Google could not be reached. Check your connection.';if(S.re===draw)dl.firstChild.append(p)});
 }
 
+/* a colour for each area, by its place in the list of areas */
+const areaIx=()=>{const l=areas().map(x=>x[0]).filter(Boolean);return id=>{const a=D.projects[id]?.area;return a?l.indexOf(a)%6:-1}};
+const blockCls=ix=>b=>{const i=b.kind==='project'?ix(b.project):-1;return esc(b.kind)+(i>=0?' a'+i:'')};
+const areaSw=a=>{const i=areas().filter(x=>x[0]).findIndex(x=>x[0]===a);return i<0?'':`<span class="sw project a${i%6}"></span>`};
+const narrow=()=>matchMedia('(max-width:759px)').matches;
+const later60=f=>setTimeout(f,60);
+
+/* month: holidays, exams and everything with a date */
+function vMonth(){
+  const f=S.month,m=f.slice(0,7),s=monday(f),last=add(add(f,31).slice(0,8)+'01',-1),n=(Math.floor((Math.round((pd(last)-pd(s))/864e5))/7)+1)*7,by={},cd=calDates();
+  const dl=deadlines();dl.forEach(x=>(by[x.d]??=[]).push(x));
+  const cells=Array.from({length:n},(_,i)=>{const d=add(s,i),on=cd.filter(x=>x.from<=d&&d<=x.to),k=['hol','ex','rh'].find(k=>on.some(x=>x.k===k))||'',nm=on.filter(x=>x.k!=='dt'||x.from===d),l=by[d]||[],t=[...nm.map(x=>x.name),...l.map(x=>x.n)];
+    return`<button class="mc ${k} ${d.slice(0,7)===m?'':'out'} ${d===today()?'on':''}" data-a="goday" data-d="${d}" aria-label="${esc([nice(d),...t].join(', '))}"><b>${pd(d).getDate()}</b>${nm.slice(0,2).map(x=>`<span class="mt t-${x.k}">${esc(x.name)}</span>`).join('')}${l.slice(0,3).map(x=>`<span class="mt due">${esc(x.n)}</span>`).join('')}${l.length>3?`<span class="mt dim">${l.length-3} more</span>`:''}${l.length?`<i>${'<u></u>'.repeat(Math.min(3,l.length))}</i>`:''}</button>`}).join('');
+  const md=dl.filter(x=>x.d.slice(0,7)===m),ev=cd.filter(x=>x.from<=last&&x.to>=f);
+  return`<div class="row sp"><h1>${['January','February','March','April','May','June','July','August','September','October','November','December'][pd(f).getMonth()]} ${m.slice(0,4)}</h1><div class="row"><button class="b sq" id="pw" data-a="mon" data-n="-1" aria-label="Previous month">‹</button><button class="b" id="tw" data-a="mon" data-n="0">This month</button><button class="b sq" id="nw" data-a="mon" data-n="1" aria-label="Next month">›</button></div></div>
+<div class="row"><button class="b" id="vw" data-a="mon">Back to week</button></div>
+<section class="mo">${DN.map(x=>`<span class="sm dim">${x}</span>`).join('')}${cells}</section>
+${evRow(ev.map(x=>[x,evWhen(x)]))}<section class="panel"><h2>Due this month</h2>${md.map(x=>x.h).join('')||'<p class="dim" style="margin-top:8px">Nothing is due.</p>'}</section>`;
+}
+
+/* exams: days left and the hours already studied for them */
+const courseOf=t=>courseList('course').map(c=>c.name).find(n=>t.toLowerCase().includes(n.toLowerCase()))||t.split(/\s+/)[0]||'';
+function studied(code){const c=code.toLowerCase();let n=0;if(c)for(const d in D.days)if(D.days[d].done||D.days[d].time)for(const b of blocksFor(d))if(!['class','exam','meeting','break'].includes(b.kind)&&b.title.toLowerCase().includes(c))n+=spent(b);return n}
+function examPanel(){
+  const t=today(),l=calItems('exams').filter(x=>x.date>=t&&x.date<=add(t,60)).slice(0,4),p=calItems('dates').find(x=>x.kind==='exam'&&x.to>=t&&x.from<=add(t,60));if(!l.length&&!p)return'';
+  return`<div class="panel"><h2>Exams</h2>${p?`<p class="exp"><b>${esc(p.name)}</b> <span class="dim">${p.from<=t?'until '+nice(p.to):'start '+inDays(p.from)}</span></p>`:''}${l.map(x=>{const c=courseOf(x.title);return`<div class="ms"><p><b>${esc(x.title)}</b><br><span class="sm dim num">${nice(x.date)}, ${inDays(x.date)} · ${hrs(studied(c))} studied for ${esc(c)}</span></p><div><button class="b" data-a="studyx" data-id="${esc(x.id)}" aria-label="Plan study for ${esc(x.title)}">Plan study</button></div></div>`}).join('')||'<p class="sm dim" style="margin:6px 0 10px">Add each paper when the timetable is out.</p><button class="b" data-a="newexam">Add exam</button>'}</div>`;
+}
+
+/* end of the day */
+const dayTasks=()=>tasks(t=>open(t)&&mine(t)&&t.due&&t.due<=today());
+function vWrap(){
+  const t=today(),ms=missed(t),l=dayTasks(),nx=add(t,1),bs=blocksFor(nx).filter(work);
+  return`<div class="row sp"><h1>Wrap up the day</h1><span class="dim">${nice(t)}</span></div>
+<section class="panel"><h2>1. Work not ticked off</h2>${missRows(ms)||'<p class="dim" style="margin-top:8px">Everything is ticked off.</p>'}</section>
+<section class="panel"><h2>2. Tasks due</h2>${l.map(t=>`${taskRow(t,1)}<div class="tmr"><button class="b" data-a="tmr" data-id="${esc(t.id)}" aria-label="Move ${esc(t.title)} to tomorrow">Move to tomorrow</button></div>`).join('')||'<p class="dim" style="margin-top:8px">No task is due.</p>'}${l.length>1?'<button class="b" id="at" data-a="alltmr">Move all to tomorrow</button>':''}</section>
+<section class="panel"><h2>3. Tomorrow</h2>${bs.map(b=>`<div class="sr"><b>${esc(b.title)}</b><span class="num sm dim">${span(b.s,b.e)}</span></div>`).join('')||'<p class="dim" style="margin-top:8px">Nothing planned.</p>'}</section>
+<div><button class="b k" id="wd" data-a="wrapped">Finish the day</button></div>`;
+}
+function toTomorrow(l){const d=add(today(),1);many(l.map(t=>['tasks/'+t.id,{due:d}]),l.map(t=>['tasks/'+t.id,{due:t.due}]),(l.length===1?l[0].title:l.length+' tasks')+' moved to tomorrow.')}
+
+/* one line in, a task out: finds #project, a date and hours */
+const MRX='jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?',WRX='mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?';
+function parseLine(s){
+  let t=' '+s.replace(/\s+/g,' ').trim()+' ';const o={due:'',project:'',hours:'',miss:''},P='\\s(?:(by|on|due|next|this) )?',E='(?=[ ,.])',nm=x=>x.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const cut=(re,f)=>{const m=t.match(re);if(!m||f(m)===false)return false;t=t.slice(0,m.index)+' '+t.slice(m.index+m[0].length);return true};
+  cut(/\s#([\p{L}\p{N}_-]+)(?= )/u,m=>{const k=nm(m[1]),l=projs(),p=k&&(l.find(p=>nm(p.name)===k)||l.find(p=>nm(p.name).startsWith(k))||l.find(p=>nm(p.name).includes(k)));if(!p){o.miss=m[1];return false}o.project=p.id});
+  cut(/\s(\d+(?:\.\d+)?) ?(?:h|hrs?|hours?)(?=[ ,.])/i,m=>{if(!(+m[1]>=.5&&+m[1]<=80))return false;o.hours=+m[1]});
+  const day=(d,mo,y)=>{const x=(y||+today().slice(0,4)),mk=y=>{const r=new Date(y,mo,d);return r.getMonth()===mo&&r.getDate()===d?iso(r):''};let r=mk(x);if(!y&&r&&r<today())r=mk(x+1);if(!r)return false;o.due=r},mi=x=>MN.findIndex(n=>n.toLowerCase()===x.slice(0,3).toLowerCase()),rx=(b)=>new RegExp(P+b+E,'i');
+  cut(rx('(today|tomorrow|tmrw?)'),m=>{o.due=/^tod/i.test(m[2])?today():add(today(),1)})||
+  cut(rx('in (\\d{1,3}) (day|week)s?'),m=>{o.due=add(today(),m[2]*(/^w/i.test(m[3])?7:1))})||
+  cut(rx('(\\d{1,2})(?:st|nd|rd|th)? ('+MRX+')(?: (20\\d\\d))?'),m=>day(+m[2],mi(m[3]),+m[4]))||
+  cut(rx('('+MRX+') (\\d{1,2})(?:st|nd|rd|th)?(?: (20\\d\\d))?'),m=>day(+m[3],mi(m[2]),+m[4]))||
+  cut(rx('(\\d{1,2})/(\\d{1,2})(?:/(20\\d\\d))?'),m=>day(+m[2],m[3]-1,+m[4]))||
+  cut(rx('('+WRX+')'),m=>{if(!m[1]&&m[2].length<4&&t.slice(m.index+m[0].length).trim())return false;const i=DN.findIndex(n=>n.toLowerCase()===m[2].slice(0,3).toLowerCase()),n=(i-dow(today())+7)%7||7;o.due=/next/i.test(m[1]||'')?add(monday(today()),7+i):add(today(),n)});
+  return{...o,title:t.replace(/\s+([,.])/g,'$1').replace(/\s+/g,' ').replace(/[ ,]+$/,'').trim()};
+}
+function quickSheet(text=''){
+  const dl=$('sheet');S.re=null;if(!projs().length)return toast('Add a project first.');
+  const own=tab()==='projects'&&D.projects[S.pid]?S.pid:projs()[0].id,man={},tag='#'+pname(own).toLowerCase().split(/[^\p{L}\p{N}]+/u).find(Boolean);
+  dl.innerHTML=`<form><div class="row sp"><h2>Add task</h2><button type="button" class="b" data-x>Close</button></div><label for="qk-t">Task<input id="qk-t" autocomplete="off" enterkeyhint="done" value="${esc(text)}" placeholder="Write the report tomorrow ${esc(tag)}"></label><p class="sm dim" id="qk-h">You can write the date, hours and project in the line: Friday, 12 Jan, 2h, ${esc(tag)}.</p><div class="two"><label for="qk-p">Project<select id="qk-p">${optHtml(pOpts(),own)}</select></label><label for="qk-d">Due<input id="qk-d" type="date"></label></div><p class="hot" id="ferr" hidden></p><div class="row"><button class="b k">Add task</button><button type="button" class="b" data-o="more">More details</button></div><fieldset><legend>Or add</legend><div class="row"><button type="button" class="b" data-o="block">Block</button><button type="button" class="b" data-o="exam">Exam</button><button type="button" class="b" data-o="off">Days off</button><button type="button" class="b" data-o="goal">Goal</button></div></fieldset></form>`;
+  const fm=dl.firstChild,T=$('qk-t'),P=$('qk-p'),Q=$('qk-d');
+  const read=()=>{const o=parseLine(T.value);if(!man.p)P.value=o.project||own;if(!man.d)Q.value=o.due;$('qk-h').textContent=o.miss?'No project matches #'+o.miss+'.':o.due||o.project||o.hours?'Task: '+[o.title||'…',o.hours&&hrs(o.hours*60)].filter(Boolean).join(', '):'You can write the date, hours and project in the line: Friday, 12 Jan, 2h, '+tag+'.'};
+  /* a date or project changed by hand wins, and the words stay in the title */
+  const get=()=>{const o=parseLine(T.value),x=(man.d&&Q.value!==o.due&&o.due)||(man.p&&o.project&&P.value!==o.project);return{title:x?T.value.replace(/\s+/g,' ').trim():o.title,project:P.value,due:Q.value,hours:o.hours}};
+  T.oninput=read;P.onchange=()=>man.p=true;Q.onchange=()=>man.d=true;read();
+  fm.onsubmit=e=>{e.preventDefault();const o=get();if(!o.title){$('ferr').textContent='Write what the task is.';$('ferr').hidden=false;return}const id=uid();put('tasks/'+id,{...o,person:'Me',status:'todo',note:'',created:today()},'set');dl.close();toast('Added to '+pname(o.project)+(o.due?', due '+nice(o.due):'')+'.',()=>put('tasks/'+id,null,'del'))};
+  fm.onclick=e=>{const b=e.target.closest('button')?.dataset;if(!b)return;if('x'in b)dl.close();else if(b.o==='more')openSheet('task',{pre:get()});else if(b.o==='block')openSheet('block',{date:curDate()});else if(b.o)openSheet(b.o,{})};
+  if(!dl.open)dl.showModal();T.focus();
+}
+
+/* Ctrl+K: find anything or run a command */
+const CMDS=()=>[['Add task','new',()=>quickSheet()],['Add block','new calendar',()=>openSheet('block',{date:curDate()})],['Add exam','new paper',()=>openSheet('exam',{})],['Add days off','new holiday',()=>openSheet('off',{})],['Add academic date','new',()=>openSheet('date',{})],['Add project','new',()=>openSheet('proj',{area:''})],['Add goal','new',()=>openSheet('goal',{})],['Plan my week','auto',autoSheet],...(running()?[['Pause timer','stop',()=>stopTimer(false)],['Finish timer','stop done',()=>stopTimer(true)]]:[]),
+  ['Go to Today','open',()=>{S.date=null;go('today')}],['Go to Week','open calendar',()=>{S.month=null;S.wk=null;go('week')}],['Go to Month','open calendar',()=>{S.month=today().slice(0,8)+'01';go('week')}],['Go to Projects','open',()=>{S.pid=S.tid='';go('projects')}],['Go to Goals','open',()=>go('goals')],['Weekly review','open missed',()=>go('review')],['Wrap up the day','open end',()=>go('wrap')],['Courses','open',()=>coursesSheet('course')],['Meetings','open',()=>coursesSheet('meet')],['Semester, exams and holidays','open',calSheet],['Google Calendar','open sync',gcalSheet],['Download backup','save',()=>$('bk').click()]];
+function palSheet(){
+  const dl=$('sheet');S.re=null;let l=[],at=0;
+  dl.innerHTML='<form class="pal"><h2 class="vh">Find or do</h2><input id="pk" type="text" role="combobox" aria-expanded="true" aria-controls="pk-l" aria-label="Find or do" placeholder="Find anything, or type a command" autocomplete="off"><div id="pk-l" role="listbox" aria-label="Results"></div></form>';
+  const I=$('pk'),L=$('pk-l'),mark=()=>{[...L.children].forEach((e,i)=>e.setAttribute('aria-selected',i===at));const e=L.children[at];if(e?.id){I.setAttribute('aria-activedescendant',e.id);e.scrollIntoView({block:'nearest'})}else I.removeAttribute('aria-activedescendant')};
+  const draw=()=>{const q=I.value.trim(),ws=q.toLowerCase().split(/\s+/).filter(Boolean);at=0;
+    l=[...CMDS().filter(([n,k])=>ws.every(w=>(n+' '+k).toLowerCase().includes(w))).slice(0,q?6:30).map(([t,,f])=>({t,k:'Do',f})),...(q?find(q).slice(0,20).map(x=>({t:x.t,k:x.k,x:x.x,f:()=>act({dataset:{a:x.a,id:x.id,n:x.n}})})):[])];
+    if(q)l.push({t:'Add task: '+q,k:'New',f:()=>quickSheet(q)});
+    L.innerHTML=l.map((x,i)=>`<div role="option" id="pk-${i}" data-k="${i}"><span><b>${esc(x.t)}</b>${x.x?`<span class="sm dim clip">${esc(x.x)}</span>`:''}</span><span class="sm dim">${esc(x.k)}</span></div>`).join('');mark()};
+  const run=i=>{const f=l[i]?.f;if(!f)return;dl.close();later60(f)};
+  I.oninput=draw;I.onkeydown=e=>{const n={ArrowDown:1,ArrowUp:-1}[e.key];if(n){e.preventDefault();at=(at+n+l.length)%l.length;mark()}};
+  L.onclick=e=>{const o=e.target.closest('[data-k]');if(o)run(+o.dataset.k)};dl.firstChild.onsubmit=e=>{e.preventDefault();run(at)};
+  draw();if(!dl.open)dl.showModal();I.focus();
+}
+
+/* moving a block to another time or day, by dragging */
+function placeBlock(d0,id,d,s,e){
+  const b=blocksFor(d0).find(x=>x.id===id);if(!b||d0===d&&b.s===s&&b.e===e)return;
+  const clash=()=>{const c=blocksFor(d).find(x=>x.id!==id&&x.s<e&&s<x.e);return c?' It overlaps with '+c.title+'.':''},msg=b.title+' is now '+(d0===d?'':nice(d)+', ')+span(s,e)+'.'+clash();
+  if(id.startsWith('exam-')){const p=(d,s,e)=>['settings/cal',{exams:{[id.slice(5)]:{date:d,s,e}}}];return many([p(d,s,e)],[p(d0,b.s,b.e)],msg)}
+  let ops,undo;
+  if(d0===d){const k=b.extra?'extra':'mv',p=(s,e)=>['days/'+d,{[k]:{[id]:{s,e}}}];ops=[p(s,e)];undo=[p(b.s,b.e)]}
+  else{const nid='x'+uid(),was=x=>b.extra?{extra:{[id]:{gone:x}}}:{skip:{[id]:x}},nu={title:b.title,kind:b.kind,project:b.project||'',s,e,auto:false,gone:false};for(const k of['task','course','meet'])if(b[k])nu[k]=b[k];ops=[['days/'+d0,was(true)],['days/'+d,{extra:{[nid]:nu}}]];undo=[['days/'+d0,was(false)],['days/'+d,{extra:{[nid]:{gone:true}}}]]}
+  ops.forEach(o=>put(...o));const back=()=>undo.forEach(o=>put(...o));
+  toast(msg,back,b.extra?null:['Every week',()=>{
+    back();const w=D.settings.week.blocks[id],n='c'+uid(),same=dow(d)===w.day,o=same?{[id]:{s,e}}:{[id]:{until:yest()},[n]:{...clean(w),day:dow(d),s,e}},r=same?{[id]:{s:w.s,e:w.e}}:{[id]:{until:''},[n]:{gone:true}};
+    const mv=same&&D.days[d]?.mv?.[id];put('settings/week',{blocks:o});if(mv)put('days/'+d,{mv:{[id]:{s,e}}});
+    toast(b.title+' moved to every '+DN[dow(d)]+', '+span(s,e)+'.',()=>{put('settings/week',{blocks:r});if(mv)put('days/'+d,{mv:{[id]:{s:b.s,e:b.e}}})})}]);
+}
+const freeTasks=()=>{const on=new Set();for(const d in D.days)if(d>=today())for(const b of blocksFor(d))if(b.task)on.add(b.task);return tasks(t=>open(t)&&mine(t)&&!on.has(t.id)).slice(0,15)};
+const tray=()=>{const l=freeTasks();return`<aside class="tray panel" aria-label="Tasks without a time"><h2>Tasks without a time</h2><p class="sm dim">Drag one onto the calendar.</p>${l.map(t=>`<button class="tt" data-a="task" data-id="${esc(t.id)}" data-t="${esc(t.id)}"><b>${esc(t.title)}</b><span class="sm ${t.due&&t.due<today()?'hot':'dim'}">${esc([pname(t.project),t.due&&nice(t.due),t.hours&&hrs(t.hours*60)].filter(Boolean).join(' · '))}</span></button>`).join('')||'<p class="dim" style="margin-top:8px">All your tasks have a time.</p>'}</aside>`};
+let drag=null;
+view.addEventListener('pointerdown',e=>{
+  if(e.button||e.pointerType==='touch'||narrow())return;const el=e.target.closest('.wk .c button[data-b],.tray [data-t]');if(!el)return;
+  const x=el.dataset,r=el.getBoundingClientRect(),t=D.tasks[x.t]&&{id:x.t,...D.tasks[x.t]},b=t?null:blocksFor(x.d).find(b=>b.id===x.b);if(!t&&!b)return;
+  drag={x:e.clientX,y:e.clientY,d0:x.d,b,t,len:b?b.e-b.s:Math.min(180,Math.max(30,Math.round((+t.hours||1)*4)*15)),off:b?e.clientY-r.top:10,size:!!b&&r.height>20&&r.bottom-e.clientY<8,title:b?b.title:t.title,on:false,to:null};
+});
+const dragEnd=()=>{drag=null;document.querySelector('.gh')?.remove();document.body.classList.remove('dragging')};
+addEventListener('pointermove',e=>{
+  const g=drag;if(!g)return;if(!g.on&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<6)return;g.on=true;document.body.classList.add('dragging');
+  const cs=[...document.querySelectorAll('.wk .c')],i=g.size?cs.findIndex(c=>c.dataset.d===g.d0):cs.findIndex(c=>{const r=c.getBoundingClientRect();return e.clientX>=r.left-2&&e.clientX<r.right+2&&e.clientY>r.top-30&&e.clientY<r.bottom+30});
+  document.querySelector('.gh')?.remove();g.to=null;if(i<0)return;
+  const c=cs[i],r=c.getBoundingClientRect(),m=y=>480+(y-r.top)/r.height*960,sn=v=>Math.round(v/15)*15;let s,z;
+  if(g.size){s=g.b.s;z=Math.min(1440,Math.max(s+15,sn(m(e.clientY))))}else{s=Math.min(1440-g.len,Math.max(480,sn(m(e.clientY-g.off))));z=s+g.len}
+  g.to={d:c.dataset.d,s,e:z};const h=document.createElement('div');h.className='gh';h.style.cssText=`top:${(s-480)/9.6}%;height:${(z-s)/9.6}%`;h.textContent=span(s,z)+' '+g.title;c.append(h);
+});
+addEventListener('pointerup',()=>{
+  const g=drag;if(!g)return;dragEnd();if(!g.on)return;
+  const stop=e=>{e.stopPropagation();e.preventDefault()};addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>removeEventListener('click',stop,true),0);
+  if(!g.to)return;const{d,s,e}=g.to;if(g.b)return placeBlock(g.d0,g.b.id,d,s,e);
+  const id='x'+uid();put('days/'+d,{extra:{[id]:{title:g.t.title,s,e,kind:'project',project:g.t.project||'',task:g.t.id,auto:false}}});toast(g.t.title+' planned for '+nice(d)+', '+span(s,e)+'.',()=>put('days/'+d,{extra:{[id]:{gone:true}}}));
+});
+addEventListener('pointercancel',dragEnd);
+
+/* phones: swipe the week to change day */
+const wdIx=m=>S.wd??(m===monday(today())?dow(today()):0);
+function stepDay(n){const m=S.wk||monday(today()),i=wdIx(m)+n;if(i<0||i>6){S.wk=add(m,i<0?-7:7);if(S.wk===monday(today()))S.wk=null;S.wd=i<0?6:0}else S.wd=i;render(1)}
+let sw=null;
+view.addEventListener('touchstart',e=>{const t=e.touches;sw=t.length===1&&narrow()&&e.target.closest('.wk')?[t[0].clientX,t[0].clientY]:null},{passive:true});
+view.addEventListener('touchend',e=>{if(!sw)return;const t=e.changedTouches[0],x=t.clientX-sw[0],y=t.clientY-sw[1];sw=null;if(Math.abs(x)>50&&Math.abs(x)>2*Math.abs(y))stepDay(x<0?1:-1)});
+
+$('fab').onclick=()=>quickSheet();
+addEventListener('keydown',e=>{
+  if(!db||$('login')||$('fab').hidden)return;
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();if(!$('sheet').open)palSheet();return}
+  if(e.key==='Escape'&&drag){dragEnd();return}
+  if(e.key.toLowerCase()==='n'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)&&!$('sheet').open){e.preventDefault();quickSheet()}
+});
+/* opened from a shortcut on the app icon */
+function fromIcon(){const u=new URLSearchParams(location.search);if(!u.has('do'))return;const k=u.get('do');history.replaceState(null,'',location.pathname+location.hash);if(k==='add')later60(()=>quickSheet())}
+
 /* sheet forms */
 const pOpts=x=>[...(x||[]),...areas().flatMap(([a,l])=>l.map(p=>[p.id,p.name,a]))],kOpts=Object.entries(KIND);
 /* keeps a value that is no longer in the list, so saving a form can't change it silently */
 const keepOpt=(id,l)=>D.projects[id]||l.some(x=>x[0]===(id||''))?l:[[id||'',id?pname(id)||'Deleted project':'No project'],...l];
 const F={
- task(a){const t=D.tasks[a.id]||{project:a.project||projs()[0]?.id||'',person:a.person||'Me',status:'todo',due:'',...a.pre};return{h:a.id?'Edit task':'Add task',v:t,f:[['title','Task','text',1],['person','Who','people'],['project','Project','select',0,pOpts(keepOpt(t.project,[]))],['due','Due','date'],['hours','Hours needed (optional)','number'],['status','Status','select',0,Object.entries(ST)],['note','Details','area'],['steps','Checklist (optional)','steps']],
+ task(a){const t=D.tasks[a.id]||{project:a.project||projs()[0]?.id||'',person:a.person||'Me',status:'todo',due:'',...a.pre};return{h:a.id?'Edit task':'Add task',v:t,f:[['title','Task','text',1],['person','Who','people'],['project','Project','select',0,pOpts(keepOpt(t.project,[]))],['due','Due','date'],['hours','Hours needed (optional)','number'],['status','Status','select',0,Object.entries(ST)],['note','Details','area'],['steps','Checklist (optional)','steps']],more:['person','hours','note','steps',...(a.id?[]:['status'])],
   save(v){const st=JSON.parse(v.steps||'[]').map(s=>({t:s.t.trim(),d:!!s.d})).filter(s=>s.t);delete v.steps;const o={...v,...(st.length||t.steps?{steps:st}:{}),hours:+v.hours||'',doneAt:v.status==='done'?(t.doneAt||today()):''};if(a.id)put('tasks/'+a.id,o);else put('tasks/'+uid(),{...o,created:today(),...(t.table?{table:t.table,row:t.row}:{})},'set');toRow(t,v.status)},del:a.id&&['tasks/'+a.id,t]}},
- block(a){const d=a.date,b=blocksFor(d).find(x=>x.id===a.id)||{title:'',s:9*60,e:10*60,kind:'project',project:''},isNew=!a.id;return{h:isNew?'Add block':'Edit block',v:{...b,s:hm(b.s),e:hm(b.e),scope:'day'},f:[['title','What','text',1],['s','From','time',1],['e','To','time',1],['kind','Type','select',0,kOpts],['project','Project','select',0,pOpts(keepOpt(b.project,[['','None'],['business','Personal research'],['study','Studies'],['all','All projects']]))],...(b.extra?[]:[['scope','Apply to','select',0,[['day',nice(d)+' only'],['week','Every '+DN[dow(d)]]]]]),...(!isNew&&d<=today()?[['took','Hours it really took (optional)','took']]:[])],
+ block(a){const d=a.date,b=blocksFor(d).find(x=>x.id===a.id)||{title:'',s:9*60,e:10*60,kind:'project',project:'',...a.pre},isNew=!a.id;return{h:isNew?'Add block':'Edit block',v:{...b,s:hm(b.s),e:hm(b.e),scope:'day'},f:[['title','What','text',1],['s','From','time',1],['e','To','time',1],['kind','Type','select',0,kOpts],['project','Project','select',0,pOpts(keepOpt(b.project,[['','None'],['business','Personal research'],['study','Studies'],['all','All projects']]))],...(b.extra?[]:[['scope','Apply to','select',0,[['day',nice(d)+' only'],['week','Every '+DN[dow(d)]]]]]),...(!isNew&&d<=today()?[['took','Hours it really took (optional)','took']]:[])],
   save(v){const s=mh(v.s),e=mh(v.e)||1440;if(!(e>s)){return'The end must be after the start.'}const o={title:v.title,s,e,kind:v.kind,project:v.project};
    if(isNew||b.extra){const id=a.id||'x'+uid();if(v.scope==='week')put('settings/week',{blocks:{[id]:{...o,day:dow(d)}}});else put('days/'+d,{extra:{[id]:{...o,auto:false}}})}
    else if(v.scope==='week'){put('settings/week',{blocks:{[a.id]:o}});if(D.days[d]?.mv?.[a.id])put('days/'+d,{mv:{[a.id]:o}})}
@@ -531,8 +693,8 @@ const F={
 function openSheet(name,args,keep){
   S.re=null;  const f=F[name](args),v={...f.v,...keep},dl=$('sheet');S.sheet={name,args};
   const inp=([n,l,t,rq,op])=>{const at=`id="f-${n}" name="${n}" ${rq?'required':''}`,val=esc(v[n]??'');if(t==='steps')return`<fieldset><legend>${esc(l)}</legend><input type="hidden" ${at} value="${esc(JSON.stringify(v[n]||[]))}"><div class="stp"></div><button type="button" class="b" data-as>Add step</button></fieldset>`;return`<label for="f-${n}">${esc(l)}${t==='area'||t==='cell'?`<textarea ${at} ${t==='cell'?'rows="1" class="cell"':''}>${val}</textarea>`:t==='select'?`<select ${at}>${optHtml(op,v[n])}</select>`:t==='people'?`<input ${at} list="ppl" value="${val}" autocomplete="off"><datalist id="ppl">${[...new Set(['Me',...(D.projects[v.project||args.project]?.people||[])])].map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`:t==='mail'?`<input ${at} type="email" list="mls" value="${val}">${n==='g0'?`<datalist id="mls">${[...new Set(Object.values(gmap()))].map(m=>`<option value="${esc(m)}">`).join('')}</datalist>`:''}`:t==='areas'?`<input ${at} list="ars" value="${val}" autocomplete="off"><datalist id="ars">${areas().filter(x=>x[0]).map(x=>`<option value="${esc(x[0])}">`).join('')}</datalist>`:`<input ${at} type="${t==='took'?'number':t}" value="${val}" ${t==='took'?'min="0.01" max="80" step="any"':t==='number'?'min="0.5" max="80" step="0.5"':''}>`}</label>`};
-  dl.innerHTML=`<form><div class="row sp"><h2>${esc(f.h)}</h2><button type="button" class="b" data-x>Close</button></div>${f.p?`<p class="dim">${esc(f.p)}</p>`:''}${f.f.map(inp).join('')}<p class="hot" id="ferr" hidden></p><div class="row"><button class="b k">${esc(f.ok||'Save')}</button>${(f.x||[]).map((x,i)=>`<button type="button" class="b" data-i="${i}">${esc(x[0])}</button>`).join('')}${f.del?'<button type="button" class="b" data-del>Delete</button>':''}</div></form>`;
-  const fm=dl.firstChild,close=()=>dl.close();
+  dl.innerHTML=`<form><div class="row sp"><h2>${esc(f.h)}</h2><button type="button" class="b" data-x>Close</button></div>${f.p?`<p class="dim">${esc(f.p)}</p>`:''}${f.f.filter(x=>!f.more?.includes(x[0])).map(inp).join('')}${f.more?`<details class="md" ${f.more.some(k=>k==='person'?(v[k]||'Me')!=='Me':k==='status'?(v[k]||'todo')!=='todo':Array.isArray(v[k])?v[k].length:v[k])?'open':''}><summary>More details</summary><div class="stackv">${f.f.filter(x=>f.more.includes(x[0])).map(inp).join('')}</div></details>`:''}<p class="hot" id="ferr" hidden></p><div class="row"><button class="b k">${esc(f.ok||'Save')}</button>${(f.x||[]).map((x,i)=>`<button type="button" class="b" data-i="${i}">${esc(x[0])}</button>`).join('')}${f.del?'<button type="button" class="b" data-del>Delete</button>':''}</div></form>`;
+  const fm=dl.firstChild,close=()=>dl.close();fm.addEventListener('invalid',e=>{const d=e.target.closest('details');if(d)d.open=true},true);
   fm.onsubmit=e=>{e.preventDefault();const o={};f.f.forEach(([n])=>o[n]=n==='data'?fm.elements[n].value:fm.elements[n].value.trim());const bad=f.f.find(x=>x[3]&&!o[x[0]]),m=bad?bad[1]+' is empty.':f.save(o);if(typeof m==='string'){$('ferr').textContent=m;$('ferr').hidden=false;return}close()};
   dl.querySelector('[data-x]').onclick=close;dl.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{f.x[b.dataset.i][1]();close()});
   const hid=fm.elements.steps;if(hid){
@@ -671,10 +833,12 @@ function courseSheet(key,c){
 $('sheet').addEventListener('close',()=>{S.sheet=null;S.re=null;render()});
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').close()});
 
-view.addEventListener('click',e=>{
-  const b=e.target.closest('[data-a]');if(!b)return;const{a,id,n,d,p}=b.dataset;
-  ({day(){S.date=+n?add(curDate(),+n):null;if(S.date===today())S.date=null;render(1)},wk(){S.wk=+n?add(S.wk||monday(today()),+n):null;render(1)},goday(){S.date=d===today()?null:d;go('today')},goproj(){S.pid=id;S.tid='';go('projects')},
+view.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b)});
+function act(b){
+  const{a,id,n,d,p}=b.dataset;
+  ({day(){S.date=+n?add(curDate(),+n):null;if(S.date===today())S.date=null;render(1)},wk(){S.wk=+n?add(S.wk||monday(today()),+n):null;if(!+n)S.wd=null;render(1)},goday(){if(b.classList?.contains('hd')&&narrow()&&!b.classList.contains('sel')){S.wd=+b.dataset.i;return render(1)}S.date=d===today()?null:d;go('today')},goproj(){S.pid=id;S.tid='';go('projects')},
   alldue(){S.allDue=!S.allDue;render(1)},plan(){planSheet(id)},auto(){autoSheet()},courses(){coursesSheet('course')},meets(){coursesSheet('meet')},
+  mon(){S.month=n===undefined?null:+n?add(S.month,+n>0?31:-1).slice(0,8)+'01':today().slice(0,8)+'01';render(1)},more(){S.more=!S.more;render(1)},wrap(){go('wrap')},tmr(){toTomorrow([{id,...D.tasks[id]}])},alltmr(){toTomorrow(dayTasks())},wrapped(){put('days/'+today(),{wrapped:true});toast('Day finished.');go('today')},newexam(){openSheet('exam',{})},studyx(){const x=D.settings.cal.exams[id];openSheet('block',{date:today(),pre:{title:'Study: '+x.title,kind:'study',project:'study'}})},
   tstart(){startTimer(d,id)},review(){go('review')},later(){put('settings/main',{later:add(today(),2)})},backup(){$('bk').click()},gcal(){gcalSheet()},
   letall(){const m=reviewOf(),l=missed(m).filter(b=>b.d<=add(m,6)),f=v=>{const o={};l.forEach(b=>(o[b.d]??={})[b.id]=v);return Object.entries(o).map(([d,x])=>['days/'+d,{let:x}])};many(f(true),f(false),l.length+' let go.')},
   plannext(){S.wk=add(reviewOf(),7);if(S.wk<=today())S.wk=null;autoSheet()},reviewed(){put('weeks/'+reviewOf(),{reviewed:today()});toast('Review finished.');go('today')},
@@ -683,7 +847,7 @@ view.addEventListener('click',e=>{
   restore(){$('rf').click()},block(){if(id.startsWith('exam-'))openSheet('exam',{id:id.slice(5)});else openSheet('block',{id,date:curDate()})},exam(){openSheet('exam',{id})},off(){openSheet('off',{id})},date(){openSheet('date',{id})},cal(){calSheet()},clean(){openSheet('delproj',{id})},rowtask(){rowTask(S.tid,id)},mmove(){moveMissed(d,id)},mdone(){many([['days/'+d,{done:{[id]:true}}]],[['days/'+d,{done:{[id]:false}}]],'Marked as done.')},mlet(){many([['days/'+d,{let:{[id]:true}}]],[['days/'+d,{let:{[id]:false}}]],'Let go.')},allmissed(){S.allMissed=!S.allMissed;render(1)},
   copysum(){const m=S.wk||monday(today()),s='Week of '+nice(m)+'\n'+weekSum(m).map(x=>'- '+x.n+': '+sumText(x)).join('\n');Promise.resolve().then(()=>navigator.clipboard.writeText(s)).then(()=>toast('Summary copied.'),()=>toast('Copying is blocked here.'))},newblock(){openSheet('block',{date:curDate()})},task(){openSheet('task',{id})},newtask(){openSheet('task',{project:S.pid,person:p&&p!=='Nobody yet'?p:(D.projects[S.pid]?.people||[])[0]||'Me'})},goal(){openSheet('goal',{id})},newgoal(){openSheet('goal',{})},editproj(){openSheet('proj',{id:S.pid})},newproj(){openSheet('proj',{area:p})},ck(){openSheet('ck',{id})},newck(){openSheet('ck',{project:S.pid})},spread(){openSheet('spread',{project:S.pid})},showdone(){S.showDone=!S.showDone;render(1)},
   copy(){const t=tasks(t=>t.project===S.pid&&open(t)),by={};t.forEach(x=>(by[x.person||'Nobody yet']??=[]).push(x));const s=pname(S.pid)+', '+nice(today())+'\n'+Object.entries(by).map(([w,l])=>'\n'+w+'\n'+l.map(x=>'- '+x.title+' ['+ST[x.status]+(x.due?', due '+nice(x.due):'')+']').join('\n')).join('\n');if(!t.length)return toast('No pending tasks to copy.');Promise.resolve().then(()=>navigator.clipboard.writeText(s)).then(()=>toast('Copied. Paste it in your group.'),()=>toast('Copying is blocked here.'))}})[a]?.();
-});
+}
 const go=h=>{if(tab()===h)render(1);else location.hash=h;scrollTo(0,0)};
 view.addEventListener('change',e=>{const t=e.target,x=t.dataset;
   if(x.ck)put('days/'+curDate(),{done:{[x.ck]:t.checked}});

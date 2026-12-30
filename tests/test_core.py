@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness
 from harness import KEY, ROOT, seed
 
-PAGES = ['today', 'week', 'projects', 'goals', 'search', 'review']
+PAGES = ['today', 'week', 'projects', 'goals', 'search', 'review', 'wrap']
 EVIL = '"><img src=x onerror=window.__x=1>\'${1+1}</textarea></option></script><script>window.__x=1</script>&lt;'
 
 
@@ -80,6 +80,8 @@ SHEETS = [
     ('edit course', lambda a: (a.tab('week'), a.click('#cr'), a.click('#sheet [data-ed]'))),
     ('meetings', lambda a: (a.tab('week'), a.click('#mt'))),
     ('add meeting', lambda a: (a.tab('week'), a.click('#mt'), a.click('#sheet [data-nw]'), a.click('#s-days [data-day="2"]'))),
+    ('quick add', lambda a: (a.tab('today'), a.click('#fab'), a.set('#qk-t', 'Alpha' if a.js("return !document.querySelector('.panel')?.textContent.includes('<img')") else EVIL))),
+    ('find or do', lambda a: (a.tab('today'), a.js("dispatchEvent(new KeyboardEvent('keydown',{key:'k',ctrlKey:true}))"), a.wait(.1), a.set('#pk', 'a'))),
     ('google calendar', lambda a: (a.tab('week'), a.click('#gc'))),
     ('accounts', lambda a: (a.tab('week'), a.click('#gc'), a.click('[data-map]'))),
     ('semester', lambda a: (a.tab('week'), a.click('#sm'))),
@@ -109,6 +111,7 @@ def visit(a, check):
         all_projects(a) if p == 'projects' else a.tab(p)
         if p == 'search': a.set('#q', 'a')
         check(p)
+    a.tab('week'); a.click('#vm'); check('month'); a.click('#vw')
     open_project(a); check('project page')
     a.click('[data-a=table]'); check('table page')
     for name, go in SHEETS:
@@ -550,7 +553,7 @@ def frame(a, w, h):
     assert a.js('return innerWidth') == w, a.js('return innerWidth')
 
 
-REACH = """const d=document.getElementById('sheet'),r0=d.getBoundingClientRect();if(r0.top<-1||r0.bottom>innerHeight+1)return 'the dialog is taller than the screen';
+REACH = """const d=document.getElementById('sheet');d.querySelectorAll('details').forEach(x=>x.open=true);const r0=d.getBoundingClientRect();if(r0.top<-1||r0.bottom>innerHeight+1)return 'the dialog is taller than the screen';
 const l=[...d.querySelectorAll('.b')].filter(b=>b.offsetHeight);for(const b of l){b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(!(e&&(b===e||b.contains(e))))return 'cannot reach the button '+b.textContent}
 const s=d.scrollTop;return ''"""
 

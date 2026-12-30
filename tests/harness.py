@@ -90,7 +90,7 @@ class App:
                 try: urllib.request.urlopen(self.base + '/status', timeout=2); break
                 except OSError: time.sleep(.1)
             self.sess = ''
-            s = self.wd('POST', '/session', {'capabilities': {'alwaysMatch': {'moz:firefoxOptions': {'args': ['-headless']}}}})
+            s = self.wd('POST', '/session', {'capabilities': {'alwaysMatch': {'moz:firefoxOptions': {'args': ['-headless'], 'prefs': {'dom.w3c_touch_events.enabled': 1}}}}})
             self.sess = '/session/' + s['sessionId']
             self.resize(*self.size)
             self.load()
