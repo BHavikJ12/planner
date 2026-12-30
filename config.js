@@ -11,4 +11,4 @@ window.FIREBASE_CONFIG = {
 };
 
 // Optional, for direct sync to Google Calendar. README.md has the steps. Not secret either.
-window.GOOGLE_CLIENT_ID = "";
+window.GOOGLE_CLIENT_ID = "450964893559-u5q5fd3ebkotrcr11cnfi35r7cv3p31l.apps.googleusercontent.com";

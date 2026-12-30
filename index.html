@@ -414,13 +414,13 @@ function hitsHtml(q){
 const vSearch=()=>`<h1>Search</h1><input id="q" type="search" data-q aria-label="Search the planner" placeholder="Task, person, project…" autocomplete="off" value="${esc(S.q)}"><div id="hits" class="stackv">${hitsHtml(S.q||'')}</div>`;
 
 /* Google Calendar: each area goes to its own account, into a calendar called Planner that only this page writes to */
-const GKEYS=()=>[...areas().map(([a])=>['area:'+a,a||'Projects without an area']),['own','Classes, study, research and exams'],...meets().map(n=>['meet:'+n,'Meeting: '+n]),['meet','Other meetings']];
+const GKEYS=()=>[...areas().map(([a])=>['area:'+a,a||'Projects without an area']),['own','Classes, study and exams'],['res','Personal research'],...meets().map(n=>['meet:'+n,'Meeting: '+n]),['meet','Other meetings']];
 const meets=()=>[...new Set(Object.values(D.settings.week?.blocks||{}).filter(b=>live(b)&&b.kind==='meeting').map(b=>b.meet||b.title))].sort();
 const gmap=()=>Object.fromEntries((D.settings.gcal?.map||[]).map(x=>[x.k,x.email]));
 const hex=s=>[...new TextEncoder().encode(s)].map(b=>b.toString(16).padStart(2,'0')).join('');
 function calEvents(email){
-  const g=gmap(),to=k=>g[k]===email,pk=id=>D.projects[id]?'area:'+(D.projects[id].area||''):'own',t0=today(),ms=new Set(meets()),out=[];
-  for(let i=0;i<28;i++){const d=add(t0,i);for(const b of blocksFor(d))if(work(b)&&!b.done&&(i||b.e>nowM())&&to(b.kind!=='meeting'?pk(b.project):ms.has(b.meet||b.title)?'meet:'+(b.meet||b.title):'meet'))out.push({key:d+'|'+b.id,t:b.title,d,s:b.s,e:b.e,x:pname(b.project)})}
+  const g=gmap(),to=k=>g[k]===email,pk=(id,kind)=>D.projects[id]?'area:'+(D.projects[id].area||''):id==='business'||kind==='business'?'res':'own',t0=today(),ms=new Set(meets()),out=[];
+  for(let i=0;i<28;i++){const d=add(t0,i);for(const b of blocksFor(d))if(work(b)&&!b.done&&(i||b.e>nowM())&&to(b.kind!=='meeting'?pk(b.project,b.kind):ms.has(b.meet||b.title)?'meet:'+(b.meet||b.title):'meet'))out.push({key:d+'|'+b.id,t:b.title,d,s:b.s,e:b.e,x:pname(b.project)})}
   const due=(k,id,t,d,p)=>d>=t0&&to(pk(p))&&out.push({key:k+'|'+id,t:'Due: '+t,d,x:pname(p)});
   tasks(t=>open(t)&&mine(t)&&t.due).forEach(t=>due('task',t.id,t.title,t.due,t.project));projs().filter(p=>p.deadline).forEach(p=>due('project',p.id,p.name,p.deadline,p.id));vals(D.goals).filter(x=>x.by&&!x.done&&!x.draft).forEach(x=>due('goal',x.id,x.title,x.by,x.project));
   return out;

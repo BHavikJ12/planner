@@ -161,6 +161,15 @@ def test_phone_message_does_not_cover_the_timer():
         eq(a.js("const t=document.getElementById('toast').getBoundingClientRect(),m=document.getElementById('tm').getBoundingClientRect();return [t.height>0,t.bottom<=m.top,m.bottom<=document.querySelector('nav').getBoundingClientRect().top+1]"), [True, True, True], 'message above timer above menu'); clean(a)
 
 
+def test_research_is_separate_from_classes():
+    x = seed(**{'settings/gcal': {'map': [{'k': 'own', 'email': 'w@x.org'}, {'k': 'res', 'email': 'h@x.org'}]}, 'settings/cal': {'exams': {'e1': {'title': 'Midsem', 'date': '2027-01-14', 's': 600, 'e': 720}}}})
+    x['settings/week']['blocks']['r'] = dict(day=2, s=1260, e=1320, kind='business', title='Reading', project='business')
+    x['tasks/t8'] = {'title': 'Paper', 'project': 'business', 'person': 'Me', 'status': 'todo', 'due': '2027-01-09', 'note': ''}
+    with App(docs=x) as a:
+        a.js(FAKE); sync(a, 'w@x.org'); eq(a.js("return [...new Set(Object.values(G.cals['c1@g'].ev).map(e=>e.summary))].sort()"), ['AE1 lecture', 'CS2 lecture', 'Midsem', 'Study: classes'], 'classes, study, exams')
+        a.js("G.me='h@x.org'"); sync(a, 'h@x.org'); eq(a.js("return [...new Set(Object.values(G.cals['c2@g'].ev).map(e=>e.summary))].sort()"), ['Due: Paper', 'Reading'], 'research'); clean(a)
+
+
 def test_sync_splits_updates_and_removes():
     with App(docs=seed(**MAP)) as a:
         a.js(FAKE); s = sync(a, 'w@x.org'); assert re.match(r'Synced: \d+ added, 0 changed, 0 removed', s), s
