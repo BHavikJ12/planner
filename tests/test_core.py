@@ -600,7 +600,9 @@ def test_offline_files_exist():
     assert len(files) > 5, files
     for f in files: assert os.path.exists(os.path.join(ROOT, f)), 'sw.js lists %s, which does not exist, so offline use would not install' % f
     h = read('index.html')
-    local = {x for x in re.findall(r'(?:src|href)="([\w./-]+\.\w+)"', h)} | set(re.findall(r"load\('([\w.]+)'\)", read('store.js'))) | {i['src'] for i in json.loads(read('manifest.webmanifest'))['icons']}
+    local = {x for x in re.findall(r'(?:src|href)="([\w./-]+\.\w+)(?:\?v=\d+)?"', h)} | set(re.findall(r"load\('([\w.]+)'\)", read('store.js'))) | {i['src'] for i in json.loads(read('manifest.webmanifest'))['icons']}
+    assert 'ignoreSearch: true' in read('sw.js'), 'offline copies must be found with or without ?v='
+    local = {n.split('?')[0] for n in local}
     assert local <= set(files), 'needed by the page but not kept offline: %s' % (local - set(files))
 
 

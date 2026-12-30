@@ -447,5 +447,17 @@ def test_quarter_hours_really_took():
         assert a.docs()['days/2027-01-04']['took']['mon-a'] == .75
 
 
+def test_tab_dot_and_count():
+    look = "const l=document.querySelector('link[rel=icon]'),s=new Set();for(let i=0;i<24;i++){s.add(l.href);await new Promise(r=>setTimeout(r,100))}return [document.title,s.size,[...s][0]]"
+    with App(docs=seed()) as a:
+        t = a.js(look); assert t[:2] == ['Planner', 1], 'nothing is due on 6 Jan, so no count and no blinking: %s' % t[:2]
+        a.tab('projects'); a.click('.pj[data-id=alpha]')
+        for n, due in (('Late', '2027-01-05'), ('Now', '2027-01-06')): a.click('#nt'); a.set('#f-title', n); a.set('#f-due', due); assert a.save() is None
+        t = a.js(look); assert t[:2] == ['(2) Planner', 2], 'count and blinking between two icons: %s' % t[:2]
+        for i in (0, 1): a.js("const e=[...document.querySelectorAll('.task')].find(x=>/Late|Now/.test(x.textContent)&&!x.classList.contains('done')).querySelector('select');e.value='done';e.dispatchEvent(new Event('change',{bubbles:true}))"); a.wait()
+        t = a.js(look); assert t[:2] == ['Planner', 1], 'all done, so the dot stops: %s' % t[:2]
+        assert not a.errors(), a.errors()
+
+
 if __name__ == '__main__':
     sys.exit(1 if main(sys.argv[1:]) else 0)
