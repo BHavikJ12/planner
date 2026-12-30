@@ -122,11 +122,22 @@ def test_phone_shows_one_day():
 def test_phone_hides_nothing_under_the_button():
     with App(docs=seed(), size=PHONE) as a:
         for p in ('today', 'week', 'projects', 'goals'):
-            a.tab(p); a.js('scrollTo(0,1e6)'); a.wait(.1); f = box(a, '#fab'); b = box(a, '#rs'); assert b[1] + b[3] <= f[1] + 1 or b[0] + b[2] <= f[0], (p, b, f)
+            a.tab(p); a.js('scrollTo(0,1e6)'); a.wait(.1); f = box(a, '#fab'); b = box(a, '#rs' if p == 'today' else '#view > :last-child'); assert b[1] + b[3] <= f[1] + 1 or b[0] + b[2] <= f[0], (p, b, f)
         assert f[2] >= 44 and f[1] + f[3] <= box(a, 'nav')[1], 'above the menu'; clean(a)
 
 
 # ---- both
+def test_backup_buttons_only_on_today():
+    for size in (PHONE, (1200, 1000)):
+        with App(docs=seed(), sync=True, size=size) as a:
+            a.set('#em', 'a@b.c'); a.set('#pw', 'secret'); a.click('#login .b.k'); a.wait()
+            seen = lambda: [box(a, x)[2] > 0 for x in ('#bk', '#rs', '#so')]
+            eq(seen(), [True] * 3, 'Today')
+            for p in ('week', 'projects', 'goals', 'search', 'review', 'wrap'): a.js('location.hash=a[0]', p); a.wait(.2); eq(seen(), [False] * 3, p)
+            a.js("location.hash='week'"); a.wd('POST', '/refresh', {}); a.wait(.8); eq(a.js('return location.hash'), '#week', 'still on Week'); eq(seen(), [False] * 3, 'after a reload on another page')
+            a.js("location.hash='today'"); a.wait(.2); eq(seen(), [True] * 3, 'back on Today'); clean(a)
+
+
 def test_month():
     x = {'settings/cal': {'off': {'h': {'name': 'Kite day', 'from': '2027-01-14', 'to': '2027-01-14', 'what': 'class'}}, 'dates': {'x': {'name': 'Midsems', 'from': '2027-02-20', 'to': '2027-02-28', 'kind': 'exam'}}, 'exams': {'e': {'title': 'Quiz', 'date': '2027-01-20', 's': 600, 'e': 660}}}}
     with App(docs=seed(**x)) as a:

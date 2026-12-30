@@ -12,7 +12,7 @@ Never commit `planner-data.json` or a downloaded backup. The repository is publi
 2. Upload everything in this folder to the top level of the repository.
 3. Open Settings > Pages. Under "Deploy from a branch" choose `main` and `/ (root)`, then save.
 4. After a minute or two it is at `https://YOUR-USERNAME.github.io/planner/`.
-5. Open it, press **Restore backup** and choose `planner-data.json`.
+5. Open it, press **Restore backup** at the bottom of Today and choose `planner-data.json`.
 
 At this point it works, but each device keeps its own separate data.
 
@@ -41,7 +41,7 @@ Open the address in the browser and choose "Add to Home screen". It then opens l
 
 ## Backups
 
-Press **Download backup** once a month. Without sync, clearing the browser's data deletes the planner, so back up more often.
+Press **Download backup** at the bottom of Today once a month. Without sync, clearing the browser's data deletes the planner, so back up more often.
 
 ## 3. Google Calendar (optional)
 

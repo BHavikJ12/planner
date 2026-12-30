@@ -22,7 +22,7 @@ input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px sol
 <style>
 nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
 nav>div{display:grid;grid-template-columns:repeat(5,1fr)}nav a{display:grid;place-items:center;align-content:center;gap:2px;font-size:13px;height:60px;text-decoration:none;color:var(--dim);font-weight:500;border-top:3px solid transparent;margin-top:-1px}nav a[aria-current]{color:var(--ink);border-color:var(--hot)}
-nav svg,.mc i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}nav svg{width:22px;height:22px}@media(max-width:759px){body{padding-bottom:150px}}@media(min-width:760px){nav svg{display:none}nav a{font-size:inherit}body{padding-bottom:40px}nav{position:static;border:0;border-bottom:1px solid var(--line)}nav>div{display:flex;gap:28px}nav a{border-top:0;border-bottom:3px solid transparent;margin:0 0 -1px}}
+nav svg,.mc i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}nav svg{width:22px;height:22px}@media(max-width:759px){body{padding-bottom:150px}}@media(min-width:760px){nav svg{display:none}nav a{font-size:inherit}body{padding-bottom:64px}nav{position:static;border:0;border-bottom:1px solid var(--line)}nav>div{display:flex;gap:28px}nav a{border-top:0;border-bottom:3px solid transparent;margin:0 0 -1px}}
 #view{padding-block:22px;display:grid;gap:22px}
 </style>
 <nav aria-label="Views"><div><a href="#today"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>Today</a><a href="#week"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Week</a><a href="#projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>Projects</a><a href="#goals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h12l-3 4 3 4H6"/></svg>Goals</a><a href="#search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>Search</a></div></nav>
@@ -357,7 +357,10 @@ function vGoals(){
 <label class="stackv" style="gap:6px"><b>What moved</b><textarea id="w-moved" data-w="moved">${esc(w.moved)}</textarea></label><label class="stackv" style="gap:6px"><b>What is stuck, and who can unstick it</b><textarea id="w-stuck" data-w="stuck">${esc(w.stuck)}</textarea></label>
 ${prev&&(prev.moved||prev.stuck)?`<details><summary>Last week</summary><p class="note">${esc([prev.moved&&'Moved: '+prev.moved,prev.stuck&&'Stuck: '+prev.stuck].filter(Boolean).join('\n'))}</p></details>`:''}</section></div>`;
 }
+/* the backup and sign-out buttons are only at the bottom of Today */
+const foot=()=>{document.querySelector('footer').hidden=!db||tab()!=='today'};
 function render(force){
+  foot();
   const a=document.activeElement;
   if(!force&&view.contains(a)&&/^(TEXTAREA|SELECT)$/.test(a.tagName)||!force&&view.contains(a)&&a.tagName==='INPUT'&&a.type!=='checkbox'){dirty=true;return}
   if(view.querySelector('#login'))return;
@@ -573,7 +576,7 @@ function quickSheet(text=''){
 
 /* Ctrl+K: find anything or run a command */
 const CMDS=()=>[['Add task','new',()=>quickSheet()],['Add block','new calendar',()=>openSheet('block',{date:curDate()})],['Add exam','new paper',()=>openSheet('exam',{})],['Add days off','new holiday',()=>openSheet('off',{})],['Add academic date','new',()=>openSheet('date',{})],['Add project','new',()=>openSheet('proj',{area:''})],['Add goal','new',()=>openSheet('goal',{})],['Plan my week','auto',autoSheet],...(running()?[['Pause timer','stop',()=>stopTimer(false)],['Finish timer','stop done',()=>stopTimer(true)]]:[]),
-  ['Go to Today','open',()=>{S.date=null;go('today')}],['Go to Week','open calendar',()=>{S.month=null;S.wk=null;go('week')}],['Go to Month','open calendar',()=>{S.month=today().slice(0,8)+'01';go('week')}],['Go to Projects','open',()=>{S.pid=S.tid='';go('projects')}],['Go to Goals','open',()=>go('goals')],['Weekly review','open missed',()=>go('review')],['Wrap up the day','open end',()=>go('wrap')],['Courses','open',()=>coursesSheet('course')],['Meetings','open',()=>coursesSheet('meet')],['Semester, exams and holidays','open',calSheet],['Google Calendar','open sync',gcalSheet],['Download backup','save',()=>$('bk').click()]];
+  ['Go to Today','open',()=>{S.date=null;go('today')}],['Go to Week','open calendar',()=>{S.month=null;S.wk=null;go('week')}],['Go to Month','open calendar',()=>{S.month=today().slice(0,8)+'01';go('week')}],['Go to Projects','open',()=>{S.pid=S.tid='';go('projects')}],['Go to Goals','open',()=>go('goals')],['Weekly review','open missed',()=>go('review')],['Wrap up the day','open end',()=>go('wrap')],['Courses','open',()=>coursesSheet('course')],['Meetings','open',()=>coursesSheet('meet')],['Semester, exams and holidays','open',calSheet],['Google Calendar','open sync',gcalSheet],['Download backup','save',()=>$('bk').click()],['Restore backup','import load file',()=>$('rf').click()],...(db?.signOut?[['Sign out','log out',()=>$('so').click()]]:[])];
 function palSheet(){
   const dl=$('sheet');S.re=null;let l=[],at=0;
   dl.innerHTML='<form class="pal"><h2 class="vh">Find or do</h2><input id="pk" type="text" role="combobox" aria-expanded="true" aria-controls="pk-l" aria-label="Find or do" placeholder="Find anything, or type a command" autocomplete="off"><div id="pk-l" role="listbox" aria-label="Results"></div></form>';
@@ -865,7 +868,7 @@ let last=today();setInterval(()=>{if(last!==today()){last=today();render()}else 
 async function start(h){
   Object.assign(S,h.S||{});const sh=S.sheet;S.sheet=null;render();
   try{db=await openStore(view,()=>toast('Your sync account refused that change. Check the Firestore rules.'))}catch(e){err='The planner could not start: '+(e.code||e.message||'a file is missing')+'.';render(1);return}
-  document.querySelector('footer').hidden=false;if(db.signOut){$('so').hidden=false;$('so').onclick=async()=>{await db.signOut();location.reload()}}
+  foot();if(db.signOut){$('so').hidden=false;$('so').onclick=async()=>{await db.signOut();location.reload()}}
   const tm=setTimeout(()=>{stale=true;if(seen.size)Object.keys(D).forEach(c=>seen.add(c));render()},10000);let back=!!sh,tracked=false;
   for(const c of Object.keys(D))db.collection(c).onSnapshot(s=>{
     D[c]=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache){clearTimeout(tm);stale=false}
