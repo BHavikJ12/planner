@@ -27,7 +27,8 @@ def rich(**extra):
         'old-1': dict(day=4, s=600, e=660, kind='class', title='OLD9', course='OLD9', project='', gone='course')})
     d.update({
         'settings/cal': {'exams': {'e1': dict(title='CS2 midsem', date='2027-01-07', s=600, e=720, gone=False)},
-                         'off': {'o1': {'name': 'Kite day', 'from': '2027-01-14', 'to': '2027-01-14', 'what': 'all', 'gone': False}}},
+                         'off': {'o1': {'name': 'Kite day', 'from': '2027-01-14', 'to': '2027-01-14', 'what': 'all', 'gone': False}},
+                         'dates': {'d1': {'name': 'Fees', 'from': '2027-01-05', 'to': '2027-01-08', 'kind': 'date', 'gone': False}, 'd2': {'name': 'Midsems', 'from': '2027-02-20', 'to': '2027-02-28', 'kind': 'exam', 'gone': False}}},
         'days/2027-01-06': {'done': {'wed-l': False}, 'extra': {'x1': dict(title='Extra bit', s=1080, e=1140, kind='project', project='alpha', auto=False)}},
         'days/2027-01-05': {'took': {'tue-s': 2}, 'done': {'tue-s': True}},
         'weeks/2027-01-04': {'p1': 'One', 'moved': 'Things'}, 'weeks/2026-12-28': {'moved': 'Older', 'stuck': 'Glue'},
@@ -85,6 +86,8 @@ SHEETS = [
     ('semester dates', lambda a: (a.tab('week'), a.click('#sm'), a.click('#sheet [data-ed=sem]'))),
     ('exam', lambda a: (a.tab('week'), a.click('#sm'), a.click('#sheet [data-ed=exam]'))),
     ('day off', lambda a: (a.tab('week'), a.click('#sm'), a.click('#sheet [data-ed=off]'))),
+    ('academic date', lambda a: (a.tab('week'), a.click('.ev[data-a=date]'))),
+    ('add date', lambda a: (a.tab('week'), a.click('#sm'), a.click('#sheet [data-ed=date]:not([data-id])'))),
     ('add project', lambda a: (all_projects(a), a.click('#np'))),
     ('left over', lambda a: (all_projects(a), a.click('[data-a=clean]'))),
     ('edit project', lambda a: (open_project(a), a.click('#ep'))),
@@ -448,7 +451,7 @@ def test_hostile_text_pages_and_sheets():
             except AssertionError as e: bad.append(str(e)); a.js("delete window.__x")
             if n == 'sheet: delete project': return
             t = a.js("const l=[...document.querySelectorAll('#view,#sheet')].map(x=>x.innerText+[...x.querySelectorAll('input,textarea,option')].map(i=>i.value+i.textContent).join('\\n'));return l[a[0]?1:0]", n.startswith('sheet'))
-            if n not in ('sheet: semester dates', 'sheet: add block', 'sheet: add meeting', 'sheet: add table'): assert '<img src=x onerror=' in t, 'the text is not shown literally in ' + n
+            if n not in ('sheet: semester dates', 'sheet: add block', 'sheet: add meeting', 'sheet: add table', 'sheet: add date'): assert '<img src=x onerror=' in t, 'the text is not shown literally in ' + n
         visit(a, check)
         shown = {'today': ['One' + EVIL, 'First' + EVIL, 'CS2 midsem' + EVIL, 'Extra bit' + EVIL, 'Alpha works' + EVIL], 'goals': ['Older' + EVIL]}
         for p, l in shown.items():

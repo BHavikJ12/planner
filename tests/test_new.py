@@ -108,6 +108,37 @@ def test_checklist():
         eq(a.docs()['tasks/t1']['steps'], [], 'all removed'); assert 'steps' not in a.text('aside')[0]; clean(a)
 
 
+# ---- holidays and academic dates
+CAL = {'settings/main': {'semStart': '2027-01-04', 'semEnd': '2027-01-15', 'track': '2027-01-04'}, 'settings/cal': {
+    'off': {'h': {'name': 'Kite day', 'from': '2027-01-13', 'to': '2027-01-13', 'what': 'class'}, 'r': {'name': 'Harvest', 'from': '2027-01-11', 'to': '2027-01-11', 'what': 'none'}},
+    'dates': {'x': {'name': 'Endsems', 'from': '2027-01-18', 'to': '2027-01-23', 'kind': 'exam'}, 'd': {'name': 'Drop a course', 'from': '2027-01-06', 'to': '2027-01-12', 'kind': 'date'}}}}
+
+
+def test_holidays_and_dates():
+    kinds = "return [...document.querySelectorAll('.wk .c')].map(c=>['class','study','project'].filter(k=>c.querySelector('.'+k)).join())"
+    with App(docs=seed(**CAL)) as a:
+        eq(a.text('.ev'), ['Drop a course | until Tue 12 Jan', 'Harvest | Restricted holiday · Mon 11 Jan, in 5 days', 'Kite day | Holiday · Wed 13 Jan, in 7 days'], 'today: what is on, then the next two')
+        a.tab('week'); eq(a.text('.ev'), ['Drop a course | Wed 6 Jan to Tue 12 Jan', 'Endsems | Exams · from Mon 18 Jan'], 'week 1')
+        a.click('#nw'); eq(len(a.text('.ev')), 4, 'week 2'); eq([h.split(' | ')[2:] for h in a.text('.hd')][:3], [['RH'], [], ['Off']], 'day headings')
+        eq(a.js(kinds)[:4], ['class,project', 'class,study', '', 'project'], 'a restricted holiday keeps classes, a holiday stops them')
+        a.click('#nw'); eq(a.js(kinds)[:4], ['project', 'study', '', 'project'], 'exams after the last lecture: study goes on, no classes'); eq(a.text('.hd')[0].split(' | ')[2], 'Exam', 'heading')
+        a.click('#nw'); eq(a.js(kinds)[:4], ['project', '', '', 'project'], 'after the exams'); a.click('#tw')
+        a.click('.ev', 'Drop'); a.set('#f-name', 'Drop it'); a.set('#f-to', '2027-01-05'); assert 'after the first day' in a.save(); a.set('#f-to', ''); eq(a.save(), None, 'saves')
+        d = a.docs()['settings/cal']['dates']['d']; eq((d['name'], d['to']), ('Drop it', '2027-01-06'), 'edited')
+        a.click('.ev', 'Drop it'); a.click('#sheet button', 'Remove'); eq(len(a.text('.ev')), 1, 'removed'); a.undo(); eq(len(a.text('.ev')), 2, 'undo')
+        a.click('#sm'); a.click('#sheet [data-ed=date]:not([data-id])'); a.set('#f-name', 'Results'); a.set('#f-from', '2027-01-07'); a.save(); a.close(); assert any('Results' in x for x in a.text('.ev'))
+        a.tab('search'); a.set('#q', 'kite'); a.click('#hits .pj'); assert 'days off' in a.text('#sheet h2')[0]; clean(a)
+
+
+def test_date_file_adds_and_keeps():
+    with App(docs=seed(**{'settings/cal': {'exams': {'e': {'title': 'Quiz', 'date': '2027-01-08', 's': 600, 'e': 660}}}})) as a:
+        f = {'format': 'planner-additions', 'docs': {'settings/cal': CAL['settings/cal'], 'settings/main': {'semEnd': '2027-01-15'}}}
+        for _ in range(2): a.restore(f)
+        c = a.docs()['settings/cal']; eq((len(c['off']), len(c['dates']), c['exams']['e']['title']), (2, 2, 'Quiz'), 'added once, exam kept')
+        eq(a.docs()['settings/main']['track'], '2027-01-04', 'other settings kept')
+        a.restore({'format': 'planner-additions', 'docs': {'settings/cal': {'dates': {'z': {'name': 5}}}}}); assert 'z' not in a.docs()['settings/cal']['dates'], 'broken date accepted'; clean(a)
+
+
 # ---- Google Calendar
 FAKE = r"""
 window.GOOGLE_CLIENT_ID='cid';const G=window.G={me:'w@x.org',cals:{},n:0,calls:[],flaky:2,scope:'openid email https://www.googleapis.com/auth/calendar.app.created'};
