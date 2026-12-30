@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import harness
 from harness import KEY, ROOT, seed
 
-PAGES = ['today', 'week', 'projects', 'goals']
+PAGES = ['today', 'week', 'projects', 'goals', 'search', 'review']
 EVIL = '"><img src=x onerror=window.__x=1>\'${1+1}</textarea></option></script><script>window.__x=1</script>&lt;'
 
 
@@ -79,6 +79,8 @@ SHEETS = [
     ('edit course', lambda a: (a.tab('week'), a.click('#cr'), a.click('#sheet [data-ed]'))),
     ('meetings', lambda a: (a.tab('week'), a.click('#mt'))),
     ('add meeting', lambda a: (a.tab('week'), a.click('#mt'), a.click('#sheet [data-nw]'), a.click('#s-days [data-day="2"]'))),
+    ('google calendar', lambda a: (a.tab('week'), a.click('#gc'))),
+    ('accounts', lambda a: (a.tab('week'), a.click('#gc'), a.click('[data-map]'))),
     ('semester', lambda a: (a.tab('week'), a.click('#sm'))),
     ('semester dates', lambda a: (a.tab('week'), a.click('#sm'), a.click('#sheet [data-ed=sem]'))),
     ('exam', lambda a: (a.tab('week'), a.click('#sm'), a.click('#sheet [data-ed=exam]'))),
@@ -102,6 +104,7 @@ def visit(a, check):
     """Calls check(name) on every page, a project page, a table page and in every sheet."""
     for p in PAGES:
         all_projects(a) if p == 'projects' else a.tab(p)
+        if p == 'search': a.set('#q', 'a')
         check(p)
     open_project(a); check('project page')
     a.click('[data-a=table]'); check('table page')
@@ -151,9 +154,9 @@ def everything(a):
     a.click('#ck-wed-c'); a.click('#ck-x1'); a.click('#ck-x1'); mark('tick')
     a.click('.day .link[data-id="wed-c"]'); a.set('#f-title', 'Moved class'); a.set('#f-s', '15:30'); a.set('#f-e', '16:30'); a.set('#f-took', '0.5'); saved(a); mark('move block for a day')
     a.click('.day .link[data-id="wed-l"]'); a.set('#f-title', 'Long lunch'); a.set('#f-scope', 'week'); saved(a); mark('edit block every week')
-    a.click('.day .link[data-id="wed-l"]'); a.click('#sheet [data-i="0"]'); mark('skip'); a.undo(); mark('undo skip')
+    a.click('.day .link[data-id="wed-l"]'); a.click('#sheet button', 'Skip '); mark('skip'); a.undo(); mark('undo skip')
     a.click('#ab'); a.set('#f-title', 'New one'); a.set('#f-s', '19:30'); a.set('#f-e', '20:00'); saved(a); mark('add block')
-    a.click('.day .link', 'New one'); a.click('#sheet [data-i="0"]'); a.undo(); mark('remove and undo block')
+    a.click('.day .link', 'New one'); a.click('#sheet button', 'Remove'); a.undo(); mark('remove and undo block')
     a.click('[data-a=mmove]'); mark('move missed'); a.undo(); mark('undo move missed')
     a.click('[data-a=mdone]'); a.click('[data-a=mlet]'); mark('missed done and let go')
     a.set('aside select[data-st=t3]', 'doing'); mark('task and row status')
@@ -362,7 +365,7 @@ def restore_over(sync):
     old = rich()
     with App(docs=old, sync=sync) as a:
         if sync: signin(a)
-        a.tab('today'); a.click('.day .link[data-id="wed-c"]'); a.click('#sheet [data-i="1"]')
+        a.tab('today'); a.click('.day .link[data-id="wed-c"]'); a.click('#sheet button', 'Remove every week')
         a.click('#ck-x1'); open_project(a); a.click('[data-a=table]'); a.click('[data-a=row]'); a.click('#sheet [data-i="0"]')
         assert a.docs()['settings/week']['blocks']['wed-c']['until'] and a.docs()['tables/tb1']['rows']['r0']['gone']
         a.restore({'format': 'planner-backup', 'docs': old}); a.tab('today')
@@ -422,7 +425,7 @@ def test_failed_restore_is_not_reported_as_done():
 
 # ---- hostile text
 def evil_plan():
-    d = rich()
+    d = rich(**{'settings/gcal': {'map': [{'k': 'own', 'email': 'a@b.c'}]}})
     keep = {'project', 'status', 'due', 'created', 'by', 'deadline', 'date', 'from', 'to', 'kind', 'what', 'k', 'st', 'semStart', 'semEnd', 'track', 'table', 'row', 'gone'}
     def w(v, key='', tag=''):
         if isinstance(v, dict): return {k: w(x, k, tag + '.' + k) for k, x in v.items()}
@@ -494,7 +497,10 @@ def test_hostile_values_in_a_backup_file():
     d['settings/main'] = {'semStart': '2027-01-04', 'track': '2027-01-04'}
     with App(docs={}) as a:
         a.restore({'format': 'planner-backup', 'docs': d}); toast_is(a, 'Restored')
-        for p in PAGES: a.tab(p); a.wait(.1); safe(a, p)
+        for p in PAGES:
+            a.tab(p)
+            if p == 'search': a.set('#q', EVIL)
+            a.wait(.1); safe(a, p)
         open_project(a); safe(a, 'project page'); a.click('[data-a=table]'); safe(a, 'table page')
 
 
@@ -570,7 +576,7 @@ def test_layout_unbroken_text_1200(): layout(True, 1200)
 NAMELESS = r"""const nm=e=>{const by=e.getAttribute('aria-labelledby');if(by)return document.getElementById(by)?.textContent||'';if(e.getAttribute('aria-label')?.trim())return e.getAttribute('aria-label');
 if(e.tagName==='BUTTON'||e.tagName==='A')return e.textContent;return [...e.labels||[]].map(l=>{const c=l.cloneNode(true);c.querySelectorAll('input,select,textarea,datalist').forEach(x=>x.remove());return c.textContent}).join('')};
 const ids=[...document.querySelectorAll('[id]')].map(e=>e.id),dup=ids.filter((x,i)=>ids.indexOf(x)!==i);
-return [...document.querySelectorAll('button,input,select,textarea,a')].filter(e=>!e.closest('[hidden]')&&!nm(e).trim()).map(e=>e.outerHTML.slice(0,90)).concat(dup.map(d=>'id used twice: '+d))"""
+return [...document.querySelectorAll('button,input,select,textarea,a')].filter(e=>e.type!=='hidden'&&!e.closest('[hidden]')&&!nm(e).trim()).map(e=>e.outerHTML.slice(0,90)).concat(dup.map(d=>'id used twice: '+d))"""
 
 
 def test_controls_have_names_and_ids_are_unique():
@@ -584,7 +590,7 @@ def test_controls_have_names_and_ids_are_unique():
 # ---- source checks
 def test_actions_and_sheets_match():
     h = read('index.html')
-    used = set(re.findall(r'data-a="(\w+)"', h)) | set(re.findall(r"a:'(\w+)',id:", h)) | set(re.findall(r"dlRow\('(\w+)'", h))
+    used = set(re.findall(r'data-a="(\w+)"', h)) | set(re.findall(r"a:'(\w+)',id:", h)) | set(re.findall(r"dlRow\('(\w+)'", h)) | set(re.findall(r"put\((?:[^,()]|\([^)]*\))+,'(\w+)',", h[h.index('function find(q)'):h.index('function hitsHtml')]))
     block = h[h.index("const{a,id,n,d,p}=b.dataset;"):h.index('})[a]?.();')]
     have = set(re.findall(r'(?:^|[{,\s])(\w+)\(\)\{', block))
     assert len(used) > 25, 'test mistake: %s' % used

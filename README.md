@@ -42,3 +42,20 @@ Open the address in the browser and choose "Add to Home screen". It then opens l
 ## Backups
 
 Press **Download backup** once a month. Without sync, clearing the browser's data deletes the planner, so back up more often.
+
+## 3. Google Calendar (optional)
+
+In **Week > Google Calendar**, choose which Google account each area goes to. **Download file** works straight away: import it in Google Calendar under Settings > Import and export.
+
+For the **Sync** button you need a client ID, once:
+
+1. At https://console.cloud.google.com, in the same project, enable the **Google Calendar API**.
+2. Open **Google Auth Platform** (OAuth consent screen). Choose **External**, give it a name, and under **Audience** add every Google account you will sync as a **test user**.
+3. Under **Clients**, create a client of type **Web application**. Add `https://YOUR-USERNAME.github.io` as an authorised JavaScript origin.
+4. Put the client ID (it ends in `.apps.googleusercontent.com`) in `config.js`. Never add the client secret.
+
+The planner makes its own calendar called Planner in each account and can only see and change that one.
+
+## Tests
+
+`tests/run.sh` runs everything in headless Firefox (needs python3, firefox and geckodriver).
